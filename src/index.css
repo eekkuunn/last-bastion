@@ -1,0 +1,191 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    @apply bg-zinc-950 text-zinc-100 min-h-screen overflow-x-hidden;
+  }
+
+  .font-mono-num {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Crisp dark scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgb(9 9 11);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(63 63 70);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(113 113 122);
+}
+
+/* ============================================================================
+   Tower & Compound Fortification Animations
+   ============================================================================ */
+
+@keyframes tower-shake {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  15% {
+    transform: translate3d(-5px, 1px, 0);
+  }
+  30% {
+    transform: translate3d(5px, -1px, 0);
+  }
+  45% {
+    transform: translate3d(-4px, 0, 0);
+  }
+  65% {
+    transform: translate3d(3px, 1px, 0);
+  }
+  80% {
+    transform: translate3d(-2px, 0, 0);
+  }
+}
+
+@keyframes searchlight-sweep {
+  0% {
+    transform: rotate(-10deg);
+  }
+  100% {
+    transform: rotate(12deg);
+  }
+}
+
+@keyframes smoke-rise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.75);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.55;
+  }
+  80% {
+    opacity: 0.25;
+  }
+  100% {
+    transform: translate3d(10px, -36px, 0) scale(1.6);
+    opacity: 0;
+  }
+}
+
+@keyframes ember-drift {
+  0% {
+    transform: translate3d(0, 14px, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(-26px, -68px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes window-flicker {
+  0%, 19%, 22%, 62%, 64%, 100% {
+    opacity: 0.85;
+  }
+  20%, 21%, 63% {
+    opacity: 0.2;
+  }
+  82% {
+    opacity: 0.45;
+  }
+  84% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes beacon-pulse {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes radar-ping {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes fire-glow {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0.95;
+    transform: scale(1.1);
+  }
+}
+
+.animate-tower-shake {
+  animation: tower-shake 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.animate-searchlight {
+  transform-origin: 152px 58px;
+  animation: searchlight-sweep 5.2s ease-in-out infinite alternate;
+}
+
+.animate-smoke-rise {
+  animation: smoke-rise 4.2s ease-out infinite;
+}
+
+.animate-ember-drift {
+  animation: ember-drift 5.6s linear infinite;
+}
+
+.animate-window-flicker {
+  animation: window-flicker 3.4s linear infinite;
+}
+
+.animate-beacon-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: beacon-pulse 1.15s ease-in-out infinite;
+}
+
+.animate-radar-ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: radar-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.animate-fire-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fire-glow 1.35s ease-in-out infinite alternate;
+}
