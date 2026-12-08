@@ -47,6 +47,12 @@ import type {
   StartGameConfig,
   TowerUpgradeId,
 } from './types';
+import {
+  emitPhaseTransition,
+  emitScavengeFlip,
+  emitZombieHit,
+  type CombatVfxType,
+} from './vfx';
 
 export interface GameActions {
   // Lifecycle & navigation
@@ -198,8 +204,112 @@ function hasDawnSurvivorLost(prev: GameState, next: GameState): boolean {
   return countTotalLost(next) > countTotalLost(prev);
 }
 
-/** Trigger crisp SFX for a Night attack/card play plus any kills or Volatile chain reactions. */
-function triggerNightCardSfx(
+function getAllZombieIds(state: GameState): Set<string> {
+  const ids = new Set<string>();
+  for (const p of state.players) {
+    for (const z of p.tower.lane) {
+      ids.add(z.instanceId);
+    }
+  }
+  return ids;
+}
+
+function getCardCombatVfxType(cardId: CardId | undefined): CombatVfxType {
+  if (
+    cardId === 'flamethrower' ||
+    cardId === 'molotov_cocktail' ||
+    cardId === 'claymore_mine'
+  ) {
+    return 'EXPLOSIVE';
+  }
+  if (
+    cardId === 'sidearm' ||
+    cardId === 'pump_shotgun' ||
+    cardId === 'hunting_rifle' ||
+    cardId === 'sharpshooter' ||
+    cardId === 'auto_turret'
+  ) {
+    return 'FIREARM';
+  }
+  return 'MELEE';
+}
+
+/**
+ * Diff zombies between prev and next state to emit immediate visual hit VFX
+ * (slash/muzzle/explosion, floating damage text, Armor block, or KILLED!).
+ */
+function emitZombieHitDiffVfx(
+  prev: GameState,
+  next: GameState,
+  vfxType: CombatVfxType,
+  fallbackTarget?: { laneOwnerId: string; zombieInstanceId: string },
+  baseDelayMs = 0,
+): void {
+  const newLogs = next.combatLog.slice(prev.combatLog.length);
+  const volatileTriggered = newLogs.some((line) =>
+    line.includes('Volatile explosion'),
+  );
+
+  let emittedAny = false;
+  let stagger = 0;
+
+  for (let i = 0; i < prev.players.length; i += 1) {
+    const pp = prev.players[i];
+    const np = next.players[i];
+    if (!pp || !np) continue;
+
+    for (const pz of pp.tower.lane) {
+      const nz = np.tower.lane.find((z) => z.instanceId === pz.instanceId);
+      if (!nz) {
+        // Zombie was killed and removed from lane!
+        const hitVfxType =
+          volatileTriggered && stagger > 0 ? 'EXPLOSIVE' : vfxType;
+        emitZombieHit({
+          laneOwnerId: pp.id,
+          zombieInstanceId: pz.instanceId,
+          vfxType: hitVfxType,
+          floatingText: `-${pz.currentHp} KILLED!`,
+          isKilled: true,
+          delayMs: baseDelayMs + stagger,
+        });
+        emittedAny = true;
+        stagger += 60;
+      } else if (nz.currentHp < pz.currentHp) {
+        const dmg = pz.currentHp - nz.currentHp;
+        emitZombieHit({
+          laneOwnerId: pp.id,
+          zombieInstanceId: pz.instanceId,
+          vfxType,
+          floatingText: `-${dmg} DMG`,
+          isKilled: false,
+          delayMs: baseDelayMs + stagger,
+        });
+        emittedAny = true;
+        stagger += 60;
+      }
+    }
+  }
+
+  // If an attack dealt 0 DMG (e.g., fully blocked by Armor), still show "ARMOR" feedback on target!
+  if (!emittedAny && fallbackTarget) {
+    const blockedByArmor = newLogs.some((line) =>
+      line.includes('blocked by Armor'),
+    );
+    if (blockedByArmor) {
+      emitZombieHit({
+        laneOwnerId: fallbackTarget.laneOwnerId,
+        zombieInstanceId: fallbackTarget.zombieInstanceId,
+        vfxType,
+        floatingText: 'ARMOR',
+        isKilled: false,
+        delayMs: baseDelayMs,
+      });
+    }
+  }
+}
+
+/** Trigger crisp SFX + VFX for a Night attack/card play plus any kills or Volatile chain reactions. */
+function triggerNightCardEffects(
   prev: GameState,
   next: GameState,
   cardId: CardId | undefined,
@@ -239,7 +349,17 @@ function triggerNightCardSfx(
     playCard();
   }
 
-  // Secondary combat consequences (staggered slightly so nothing clips)
+  // Visual hit effects on target zombie(s)
+  const fallbackTarget =
+    options?.targetPlayerId && options?.targetZombieInstanceId
+      ? {
+          laneOwnerId: options.targetPlayerId,
+          zombieInstanceId: options.targetZombieInstanceId,
+        }
+      : undefined;
+  emitZombieHitDiffVfx(prev, next, getCardCombatVfxType(cardId), fallbackTarget);
+
+  // Secondary combat audio consequences
   const newLogs = next.combatLog.slice(prev.combatLog.length);
   const volatileTriggered = newLogs.some((line) =>
     line.includes('Volatile explosion'),
@@ -258,11 +378,22 @@ function triggerNightCardSfx(
 }
 
 /**
- * Trigger staggered Horde Strike + Outcome / Dawn transition SFX from combatLog diff.
- * Caps impact bursts with 95ms spacing so large Co-op waves stay punchy and clean.
+ * Trigger staggered Horde Strike SFX + VFX + Outcome / Dawn transition banners.
  */
-function triggerEndNightSfx(prev: GameState, next: GameState): void {
+function triggerEndNightEffects(prev: GameState, next: GameState): void {
   const newLogs = next.combatLog.slice(prev.combatLog.length);
+
+  // Emit visual zombie hits for Turrets / Traps / Volatile during Horde Strike
+  const hasExplosive = newLogs.some(
+    (l) => l.includes('Claymore Mine hit') || l.includes('Volatile explosion'),
+  );
+  const hasTurret = newLogs.some((l) => l.includes('Auto-Turret hit'));
+  const strikeVfxType: CombatVfxType = hasExplosive
+    ? 'EXPLOSIVE'
+    : hasTurret
+      ? 'FIREARM'
+      : 'MELEE';
+  emitZombieHitDiffVfx(prev, next, strikeVfxType, undefined, 0);
 
   let delay = 0;
   const STAGGER_MS = 95;
@@ -301,18 +432,24 @@ function triggerEndNightSfx(prev: GameState, next: GameState): void {
     }
   }
 
-  // If no zombies attacked (clean lane), give a subtle card/sweep confirmation before Dawn
   if (scheduledCount === 0 && next.outcome === 'ONGOING') {
     playCard(0);
     delay = 80;
   }
 
-  // Victory / Defeat / Dawn resolution sting
+  // Victory / Defeat / Dawn resolution sting + Dawn Transition Overlay + Scavenge Flip
   if (next.outcome === 'VICTORY') {
     playVictory(delay + 120);
   } else if (next.outcome === 'DEFEAT') {
     playDefeat(delay + 120);
   } else if (next.phase === 'DAWN' || next.round > prev.round) {
+    emitPhaseTransition('DAWN', next.round);
+    const flippedCount =
+      prev.scavengeDeck.length - next.scavengeDeck.length;
+    if (flippedCount > 0) {
+      emitScavengeFlip(next.round, flippedCount);
+    }
+
     if (hasDawnSurvivorLost(prev, next)) {
       playSurvivorLost(delay + 150);
     } else {
@@ -350,6 +487,7 @@ export const useGameStore = create<GameStore>((set) => ({
       const next = applyResolveScoutChoice(prev, chosenScavengeInstanceId);
       if (next === prev) return state;
 
+      emitScavengeFlip(next.round, 1);
       if (hasDawnSurvivorLost(prev, next)) {
         playSurvivorLost();
       } else if (next.phase === 'DAY' && prev.phase !== 'DAY') {
@@ -516,10 +654,21 @@ export const useGameStore = create<GameStore>((set) => ({
   endDay: () => {
     set((state) => {
       const prev = extractGameState(state);
+      const prevIds = getAllZombieIds(prev);
       const next = applyEndDay(prev);
-      if (next !== prev) {
-        playHordeSiren();
+      if (next === prev) return state;
+
+      const spawnedIds: string[] = [];
+      for (const p of next.players) {
+        for (const z of p.tower.lane) {
+          if (!prevIds.has(z.instanceId)) {
+            spawnedIds.push(z.instanceId);
+          }
+        }
       }
+
+      playHordeSiren();
+      emitPhaseTransition('DUSK', next.round, spawnedIds);
       return next;
     });
   },
@@ -534,6 +683,7 @@ export const useGameStore = create<GameStore>((set) => ({
       );
       if (next !== prev) {
         playCard();
+        emitPhaseTransition('DUSK', next.round, [zombieInstanceId]);
       }
       return next;
     });
@@ -548,7 +698,7 @@ export const useGameStore = create<GameStore>((set) => ({
       const next = applyPlayNightCard(prev, playerId, cardInstanceId, options);
       if (next === prev) return state;
 
-      triggerNightCardSfx(prev, next, cardInst?.defId, options);
+      triggerNightCardEffects(prev, next, cardInst?.defId, options);
       return next;
     });
   },
@@ -576,6 +726,8 @@ export const useGameStore = create<GameStore>((set) => ({
       if (next === prev) return state;
 
       playExplosion();
+      emitZombieHitDiffVfx(prev, next, 'EXPLOSIVE');
+
       const newLogs = next.combatLog.slice(prev.combatLog.length);
       const volatileTriggered = newLogs.some((line) =>
         line.includes('Volatile explosion'),
@@ -600,7 +752,7 @@ export const useGameStore = create<GameStore>((set) => ({
       const next = applyEndNight(prev);
       if (next === prev) return state;
 
-      triggerEndNightSfx(prev, next);
+      triggerEndNightEffects(prev, next);
       return next;
     });
   },

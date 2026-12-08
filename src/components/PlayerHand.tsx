@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
-  Archive,
   Crosshair,
   Heart,
   Layers,
   Shield,
   Skull,
   Swords,
-  Trash2,
   Wrench,
   X,
   Zap,
@@ -21,6 +19,7 @@ import {
   getEffectiveTowerOwner,
   isAdjacentTargetingBlocked,
 } from '../engine/utils';
+import { DeckPile } from './DeckPile';
 import { GameCard } from './GameCard';
 import { getTimingBadge, type PendingUiAction, type TargetRange } from './uiTypes';
 
@@ -192,7 +191,7 @@ export function PlayerHand({
       return;
     }
 
-    // Cross-lane Tower Healing in Co-op (Field Medic Day +3, Emergency Medkit Day/Night +4)
+    // Cross-lane Tower Healing in Co-op
     const activeEffect = isDay
       ? def.dayEffects.find((e) => e.type !== 'SCAVENGE') ?? def.dayEffects[0]
       : def.nightEffects[0];
@@ -296,13 +295,18 @@ export function PlayerHand({
           ? `${player.name}'s Lost / Removed (${player.lost.length})`
           : '';
 
+  const topDiscardCardId =
+    player.discard.length > 0
+      ? player.discard[player.discard.length - 1].defId
+      : null;
+
   const handCount = player.hand.length;
   const overlapClass =
     handCount <= 5
-      ? '-ml-2 sm:-ml-2.5'
+      ? '-ml-3 sm:-ml-4'
       : handCount <= 7
-        ? '-ml-4 sm:-ml-5'
-        : '-ml-8 sm:-ml-10';
+        ? '-ml-7 sm:-ml-8'
+        : '-ml-10 sm:-ml-12';
 
   return (
     <>
@@ -311,7 +315,7 @@ export function PlayerHand({
         className="relative z-20 shrink-0 border-t border-[#262c36] bg-[#0b0d10]/96 backdrop-blur-md overflow-visible"
       >
         <div className="mx-auto max-w-[1680px] px-3 pt-1.5 pb-1.5 overflow-visible">
-          {/* Compact Hand Header + Pile Counters */}
+          {/* Minimal Hand Context Bar */}
           <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-display text-xs font-extrabold uppercase tracking-wider text-[#e6e2d8]">
@@ -349,358 +353,355 @@ export function PlayerHand({
               )}
             </div>
 
-            {/* Draw / Resting / Lost Pile Buttons */}
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                id="inspect-draw-pile-btn"
-                onClick={() => setInspectPile('DRAW')}
-                className="inline-flex items-center gap-1 rounded-sm border border-[#262c36] bg-[#13161b] px-2 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider text-slate-300 hover:border-cyan-500/45 hover:text-[#e6e2d8] transition-colors cursor-pointer"
-              >
-                <Layers className="h-3 w-3 text-cyan-400" />
-                <span>Draw</span>
-                <span className="font-mono-num rounded-sm bg-[#0b0d10] px-1 text-[10px] text-cyan-300">
-                  {player.deck.length}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                id="inspect-discard-pile-btn"
-                onClick={() => setInspectPile('DISCARD')}
-                className="inline-flex items-center gap-1 rounded-sm border border-[#262c36] bg-[#13161b] px-2 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider text-slate-300 hover:border-amber-500/45 hover:text-[#e6e2d8] transition-colors cursor-pointer"
-              >
-                <Archive className="h-3 w-3 text-amber-400" />
-                <span>Resting</span>
-                <span className="font-mono-num rounded-sm bg-[#0b0d10] px-1 text-[10px] text-amber-300">
-                  {player.discard.length}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                id="inspect-lost-pile-btn"
-                onClick={() => setInspectPile('LOST')}
-                className="inline-flex items-center gap-1 rounded-sm border border-[#262c36] bg-[#13161b] px-2 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider text-slate-300 hover:border-rose-500/45 hover:text-[#e6e2d8] transition-colors cursor-pointer"
-              >
-                <Trash2 className="h-3 w-3 text-rose-400" />
-                <span>Lost</span>
-                <span className="font-mono-num rounded-sm bg-[#0b0d10] px-1 text-[10px] text-rose-300">
-                  {player.lost.length}
-                </span>
-              </button>
-            </div>
+            <span className="hidden lg:inline font-mono-num text-[10px] uppercase tracking-widest text-slate-500">
+              CLICK CARD STACKS TO INSPECT PILES
+            </span>
           </div>
 
-          {/* Fanned Tabletop Hand */}
-          {handCount === 0 ? (
-            <div className="flex h-[214px] sm:h-[224px] items-center justify-center rounded-sm border border-dashed border-[#262c36] bg-[#13161b]/50 text-center font-display text-xs font-bold uppercase tracking-widest text-slate-500">
-              No cards remaining in {player.name}&apos;s hand.
+          {/* Tabletop Card Dock: Left Draw Stack | Center Fanned Hand | Right Resting & Lost Stacks */}
+          <div className="relative flex h-[214px] sm:h-[224px] items-end justify-between gap-3 pb-1 overflow-visible">
+            {/* LEFT: Physical Draw Pile */}
+            <div className="shrink-0 flex items-end pb-2 pl-1">
+              <DeckPile
+                id="inspect-draw-pile-btn"
+                variant="draw"
+                count={player.deck.length}
+                onClick={() => setInspectPile('DRAW')}
+              />
             </div>
-          ) : (
-            <div className="relative flex h-[214px] sm:h-[224px] items-end justify-center pb-1 overflow-visible">
-              <div className="flex items-end justify-center overflow-visible">
-                {player.hand.map((card, idx) => {
-                  const def = CARDS[card.defId];
-                  const playable = isCardPlayableInPhase(card);
-                  const isExpanded = expandedCardId === card.instanceId;
-                  const isHovered = hoveredCardId === card.instanceId;
-                  const isWeaponAttachTarget =
-                    pendingAction?.type === 'SEND_WITH_WEAPON' &&
-                    def.canArmScavenge;
-                  const isPendingTargetCard =
-                    (pendingAction?.type === 'TARGET_ZOMBIE' ||
-                      pendingAction?.type === 'TARGET_TOWER' ||
-                      pendingAction?.type === 'TARGET_LANE_AOE') &&
-                    pendingAction.cardInstanceId === card.instanceId;
 
-                  const canInteract =
-                    pendingAction?.type === 'SEND_WITH_WEAPON'
-                      ? isWeaponAttachTarget
-                      : playable;
+            {/* CENTER: Fanned Tabletop Hand */}
+            <div className="flex-1 min-w-0 flex items-end justify-center overflow-visible">
+              {handCount === 0 ? (
+                <div className="flex h-[180px] w-full max-w-xl items-center justify-center rounded-sm border border-dashed border-[#262c36] bg-[#13161b]/50 text-center font-display text-xs font-bold uppercase tracking-widest text-slate-500">
+                  No cards remaining in {player.name}&apos;s hand.
+                </div>
+              ) : (
+                <div className="flex items-end justify-center overflow-visible">
+                  {player.hand.map((card, idx) => {
+                    const def = CARDS[card.defId];
+                    const playable = isCardPlayableInPhase(card);
+                    const isExpanded = expandedCardId === card.instanceId;
+                    const isHovered = hoveredCardId === card.instanceId;
+                    const isWeaponAttachTarget =
+                      pendingAction?.type === 'SEND_WITH_WEAPON' &&
+                      def.canArmScavenge;
+                    const isPendingTargetCard =
+                      (pendingAction?.type === 'TARGET_ZOMBIE' ||
+                        pendingAction?.type === 'TARGET_TOWER' ||
+                        pendingAction?.type === 'TARGET_LANE_AOE') &&
+                      pendingAction.cardInstanceId === card.instanceId;
 
-                  const weaponBonus =
-                    isNight && def.category === 'WEAPON'
-                      ? player.pendingWeaponBoost + (hasSniperNest ? 1 : 0)
-                      : 0;
+                    const canInteract =
+                      pendingAction?.type === 'SEND_WITH_WEAPON'
+                        ? isWeaponAttachTarget
+                        : playable;
 
-                  const canSurvivorAttack =
-                    def.id === 'survivor' && hasTargetableZombieInRange('OWN');
-                  const canSharpshooterAttack =
-                    def.id === 'sharpshooter' &&
-                    hasTargetableZombieInRange('ANY');
+                    const weaponBonus =
+                      isNight && def.category === 'WEAPON'
+                        ? player.pendingWeaponBoost + (hasSniperNest ? 1 : 0)
+                        : 0;
 
-                  // Compute subtle fan angle and gentle arc drop
-                  const centerOffset = idx - (handCount - 1) / 2;
-                  const angleStep =
-                    handCount <= 6 ? 2.2 : handCount <= 8 ? 1.6 : 1.1;
-                  const fanAngle =
-                    handCount <= 1 ? 0 : centerOffset * angleStep;
-                  const arcDropY = Math.round(
-                    centerOffset * centerOffset * (handCount <= 6 ? 1.2 : 0.9),
-                  );
+                    const canSurvivorAttack =
+                      def.id === 'survivor' &&
+                      hasTargetableZombieInRange('OWN');
+                    const canSharpshooterAttack =
+                      def.id === 'sharpshooter' &&
+                      hasTargetableZombieInRange('ANY');
 
-                  const isLifted =
-                    isExpanded || isPendingTargetCard || isHovered;
+                    const centerOffset = idx - (handCount - 1) / 2;
+                    const angleStep =
+                      handCount <= 6 ? 2.1 : handCount <= 8 ? 1.5 : 1.0;
+                    const fanAngle =
+                      handCount <= 1 ? 0 : centerOffset * angleStep;
+                    const arcDropY = Math.round(
+                      centerOffset * centerOffset * (handCount <= 6 ? 1.1 : 0.8),
+                    );
 
-                  const transformStyle = isLifted
-                    ? 'translateY(-24px) scale(1.1) rotate(0deg)'
-                    : `translateY(${arcDropY}px) rotate(${fanAngle}deg)`;
+                    const isLifted =
+                      isExpanded || isPendingTargetCard || isHovered;
 
-                  return (
-                    <div
-                      key={card.instanceId}
-                      onMouseEnter={() => setHoveredCardId(card.instanceId)}
-                      onMouseLeave={() =>
-                        setHoveredCardId((prev) =>
-                          prev === card.instanceId ? null : prev,
-                        )
-                      }
-                      style={{
-                        transform: transformStyle,
-                        zIndex: isExpanded
-                          ? 40
-                          : isPendingTargetCard || isHovered
-                            ? 30
-                            : idx + 1,
-                      }}
-                      className={`relative shrink-0 origin-bottom transition-transform duration-200 ease-out first:ml-0 ${overlapClass}`}
-                    >
-                      {/* Floating Choice Popover anchored directly above lifted multi-option card */}
-                      {isExpanded && (
-                        <div
-                          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 z-50 w-52 rounded-sm border border-amber-500/55 bg-[#13161b]/98 p-2.5 shadow-2xl backdrop-blur-md tactical-corners"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <div className="mb-2 flex items-center justify-between border-b border-[#262c36] pb-1.5">
-                            <span className="font-display text-[11px] font-extrabold uppercase tracking-wider text-[#e6e2d8]">
-                              {def.name} — Action
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setExpandedCardId(null)}
-                              className="rounded-sm p-0.5 text-slate-400 hover:bg-[#1e242d] hover:text-[#e6e2d8] cursor-pointer"
-                              aria-label="Cancel card choice"
-                            >
-                              <X className="h-3 w-3" />
-                            </button>
-                          </div>
+                    const transformStyle = isLifted
+                      ? 'translateY(-24px) scale(1.1) rotate(0deg)'
+                      : `translateY(${arcDropY}px) rotate(${fanAngle}deg)`;
 
-                          <div className="flex flex-col gap-1.5">
-                            {isDay && def.id === 'survivor' && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    sendToScavenge(player.id, card.instanceId);
-                                    setExpandedCardId(null);
-                                  }}
-                                  className="w-full rounded-sm bg-amber-600/20 border border-amber-500/50 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-600/35 cursor-pointer"
-                                >
-                                  Send to Town (Unarmed)
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={armableWeaponsInHand.length === 0}
-                                  onClick={() => {
-                                    setExpandedCardId(null);
-                                    onSetPendingAction({
-                                      type: 'SEND_WITH_WEAPON',
-                                      allyInstanceId: card.instanceId,
-                                      allyName: def.name,
-                                    });
-                                  }}
-                                  className={`w-full rounded-sm border px-2.5 py-1.5 text-[11px] font-bold ${
-                                    armableWeaponsInHand.length > 0
-                                      ? 'bg-rose-700/20 border-rose-500/50 text-rose-200 hover:bg-rose-700/35 cursor-pointer'
-                                      : 'bg-[#0b0d10] border-[#262c36] text-zinc-600 cursor-not-allowed'
-                                  }`}
-                                >
-                                  Send with Weapon
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    playDayCard(player.id, card.instanceId, {
-                                      effectIndex: 1,
-                                      targetPlayerId:
-                                        effectiveOrigin?.id ?? player.id,
-                                    });
-                                    setExpandedCardId(null);
-                                  }}
-                                  className="w-full inline-flex items-center justify-center gap-1 rounded-sm bg-emerald-700/20 border border-emerald-500/45 px-2.5 py-1.5 text-[11px] font-bold text-emerald-200 hover:bg-emerald-700/35 cursor-pointer"
-                                >
-                                  <Heart className="h-3 w-3" />
-                                  Repair Tower (+1 HP)
-                                </button>
-                              </>
-                            )}
+                    const displayName = card.isDutySurvivor
+                      ? 'Duty Survivor'
+                      : def.name;
 
-                            {isDay && def.id === 'scout' && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    sendToScavenge(player.id, card.instanceId);
-                                    setExpandedCardId(null);
-                                  }}
-                                  className="w-full rounded-sm bg-amber-600/20 border border-amber-500/50 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-600/35 cursor-pointer"
-                                >
-                                  Send to Town (Unarmed)
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={armableWeaponsInHand.length === 0}
-                                  onClick={() => {
-                                    setExpandedCardId(null);
-                                    onSetPendingAction({
-                                      type: 'SEND_WITH_WEAPON',
-                                      allyInstanceId: card.instanceId,
-                                      allyName: def.name,
-                                    });
-                                  }}
-                                  className={`w-full rounded-sm border px-2.5 py-1.5 text-[11px] font-bold ${
-                                    armableWeaponsInHand.length > 0
-                                      ? 'bg-rose-700/20 border-rose-500/50 text-rose-200 hover:bg-rose-700/35 cursor-pointer'
-                                      : 'bg-[#0b0d10] border-[#262c36] text-zinc-600 cursor-not-allowed'
-                                  }`}
-                                >
-                                  Send with Weapon
-                                </button>
-                              </>
-                            )}
+                    return (
+                      <div
+                        key={card.instanceId}
+                        onMouseEnter={() => setHoveredCardId(card.instanceId)}
+                        onMouseLeave={() =>
+                          setHoveredCardId((prev) =>
+                            prev === card.instanceId ? null : prev,
+                          )
+                        }
+                        style={{
+                          transform: transformStyle,
+                          zIndex: isExpanded
+                            ? 40
+                            : isPendingTargetCard || isHovered
+                              ? 30
+                              : idx + 1,
+                        }}
+                        className={`relative shrink-0 origin-bottom transition-transform duration-200 ease-out first:ml-0 ${overlapClass}`}
+                      >
+                        {/* Floating Choice Popover anchored directly above lifted multi-option card */}
+                        {isExpanded && (
+                          <div
+                            className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 z-50 w-52 rounded-sm border border-amber-500/55 bg-[#13161b]/98 p-2.5 shadow-2xl backdrop-blur-md tactical-corners"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div className="mb-2 flex items-center justify-between border-b border-[#262c36] pb-1.5">
+                              <span className="font-display text-[11px] font-extrabold uppercase tracking-wider text-[#e6e2d8]">
+                                {displayName} — Action
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setExpandedCardId(null)}
+                                className="rounded-sm p-0.5 text-slate-400 hover:bg-[#1e242d] hover:text-[#e6e2d8] cursor-pointer"
+                                aria-label="Cancel card choice"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </div>
 
-                            {isDay && def.id === 'mechanic' && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    sendToScavenge(player.id, card.instanceId);
-                                    setExpandedCardId(null);
-                                  }}
-                                  className="w-full rounded-sm bg-amber-600/20 border border-amber-500/50 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-600/35 cursor-pointer"
-                                >
-                                  Send to Town (+1 Scrap)
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={armableWeaponsInHand.length === 0}
-                                  onClick={() => {
-                                    setExpandedCardId(null);
-                                    onSetPendingAction({
-                                      type: 'SEND_WITH_WEAPON',
-                                      allyInstanceId: card.instanceId,
-                                      allyName: def.name,
-                                    });
-                                  }}
-                                  className={`w-full rounded-sm border px-2.5 py-1.5 text-[11px] font-bold ${
-                                    armableWeaponsInHand.length > 0
-                                      ? 'bg-rose-700/20 border-rose-500/50 text-rose-200 hover:bg-rose-700/35 cursor-pointer'
-                                      : 'bg-[#0b0d10] border-[#262c36] text-zinc-600 cursor-not-allowed'
-                                  }`}
-                                >
-                                  Send with Weapon
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    playDayCard(player.id, card.instanceId, {
-                                      effectIndex: 1,
-                                    });
-                                    setExpandedCardId(null);
-                                  }}
-                                  className="w-full inline-flex items-center justify-center gap-1 rounded-sm bg-cyan-700/20 border border-cyan-500/45 px-2.5 py-1.5 text-[11px] font-bold text-cyan-200 hover:bg-cyan-700/35 cursor-pointer"
-                                >
-                                  <Wrench className="h-3 w-3" />
-                                  Next Upgrade -2 Scrap
-                                </button>
-                              </>
-                            )}
-
-                            {isNight &&
-                              (def.id === 'survivor' ||
-                                def.id === 'sharpshooter') && (
+                            <div className="flex flex-col gap-1.5">
+                              {isDay && def.id === 'survivor' && (
                                 <>
                                   <button
                                     type="button"
-                                    disabled={
-                                      def.id === 'sharpshooter'
-                                        ? !canSharpshooterAttack
-                                        : !canSurvivorAttack
-                                    }
                                     onClick={() => {
-                                      const dmg =
-                                        def.id === 'sharpshooter' ? 3 : 1;
+                                      sendToScavenge(player.id, card.instanceId);
+                                      setExpandedCardId(null);
+                                    }}
+                                    className="w-full rounded-sm bg-amber-600/20 border border-amber-500/50 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-600/35 cursor-pointer"
+                                  >
+                                    Send to Town (Unarmed)
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={armableWeaponsInHand.length === 0}
+                                    onClick={() => {
                                       setExpandedCardId(null);
                                       onSetPendingAction({
-                                        type: 'TARGET_ZOMBIE',
-                                        cardInstanceId: card.instanceId,
-                                        effectIndex: 0,
-                                        cardName: def.name,
-                                        damagePreview: `${dmg} DMG`,
-                                        range:
-                                          def.id === 'sharpshooter'
-                                            ? 'ANY'
-                                            : 'OWN',
+                                        type: 'SEND_WITH_WEAPON',
+                                        allyInstanceId: card.instanceId,
+                                        allyName: displayName,
                                       });
                                     }}
-                                    className={`w-full inline-flex items-center justify-center gap-1 rounded-sm border px-2.5 py-1.5 text-[11px] font-bold ${
-                                      (
-                                        def.id === 'sharpshooter'
-                                          ? canSharpshooterAttack
-                                          : canSurvivorAttack
-                                      )
-                                        ? 'bg-rose-700/25 border-rose-500/50 text-rose-200 hover:bg-rose-700/40 cursor-pointer'
+                                    className={`w-full rounded-sm border px-2.5 py-1.5 text-[11px] font-bold ${
+                                      armableWeaponsInHand.length > 0
+                                        ? 'bg-rose-700/20 border-rose-500/50 text-rose-200 hover:bg-rose-700/35 cursor-pointer'
                                         : 'bg-[#0b0d10] border-[#262c36] text-zinc-600 cursor-not-allowed'
                                     }`}
                                   >
-                                    <Crosshair className="h-3 w-3" />
-                                    Deal {def.id === 'sharpshooter' ? 3 : 1} DMG
+                                    Send with Weapon
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => {
-                                      playNightCard(player.id, card.instanceId, {
+                                      playDayCard(player.id, card.instanceId, {
                                         effectIndex: 1,
+                                        targetPlayerId:
+                                          effectiveOrigin?.id ?? player.id,
                                       });
                                       setExpandedCardId(null);
                                     }}
                                     className="w-full inline-flex items-center justify-center gap-1 rounded-sm bg-emerald-700/20 border border-emerald-500/45 px-2.5 py-1.5 text-[11px] font-bold text-emerald-200 hover:bg-emerald-700/35 cursor-pointer"
                                   >
-                                    <Zap className="h-3 w-3" />
-                                    Boost Next Weapon (+
-                                    {def.id === 'sharpshooter' ? 3 : 1} DMG)
+                                    <Heart className="h-3 w-3" />
+                                    Repair Tower (+1 HP)
                                   </button>
                                 </>
                               )}
-                          </div>
-                        </div>
-                      )}
 
-                      <GameCard
-                        cardId={card.defId}
-                        phaseContext={isDay ? 'DAY' : isNight ? 'NIGHT' : 'ALL'}
-                        weaponBonus={weaponBonus}
-                        playable={canInteract}
-                        selected={isExpanded || isPendingTargetCard}
-                        armTarget={isWeaponAttachTarget}
-                        disabled={!canInteract}
-                        size="hand"
-                        onClick={() => handleCardClick(card)}
-                        footer={
-                          isWeaponAttachTarget ? (
-                            <div className="rounded-sm bg-amber-600/25 border border-amber-400/50 py-0.5 text-center text-[9px] font-extrabold uppercase tracking-wider text-amber-200">
-                              Attach Weapon
+                              {isDay && def.id === 'scout' && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      sendToScavenge(player.id, card.instanceId);
+                                      setExpandedCardId(null);
+                                    }}
+                                    className="w-full rounded-sm bg-amber-600/20 border border-amber-500/50 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-600/35 cursor-pointer"
+                                  >
+                                    Send to Town (Unarmed)
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={armableWeaponsInHand.length === 0}
+                                    onClick={() => {
+                                      setExpandedCardId(null);
+                                      onSetPendingAction({
+                                        type: 'SEND_WITH_WEAPON',
+                                        allyInstanceId: card.instanceId,
+                                        allyName: displayName,
+                                      });
+                                    }}
+                                    className={`w-full rounded-sm border px-2.5 py-1.5 text-[11px] font-bold ${
+                                      armableWeaponsInHand.length > 0
+                                        ? 'bg-rose-700/20 border-rose-500/50 text-rose-200 hover:bg-rose-700/35 cursor-pointer'
+                                        : 'bg-[#0b0d10] border-[#262c36] text-zinc-600 cursor-not-allowed'
+                                    }`}
+                                  >
+                                    Send with Weapon
+                                  </button>
+                                </>
+                              )}
+
+                              {isDay && def.id === 'mechanic' && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      sendToScavenge(player.id, card.instanceId);
+                                      setExpandedCardId(null);
+                                    }}
+                                    className="w-full rounded-sm bg-amber-600/20 border border-amber-500/50 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-600/35 cursor-pointer"
+                                  >
+                                    Send to Town (+1 Scrap)
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={armableWeaponsInHand.length === 0}
+                                    onClick={() => {
+                                      setExpandedCardId(null);
+                                      onSetPendingAction({
+                                        type: 'SEND_WITH_WEAPON',
+                                        allyInstanceId: card.instanceId,
+                                        allyName: displayName,
+                                      });
+                                    }}
+                                    className={`w-full rounded-sm border px-2.5 py-1.5 text-[11px] font-bold ${
+                                      armableWeaponsInHand.length > 0
+                                        ? 'bg-rose-700/20 border-rose-500/50 text-rose-200 hover:bg-rose-700/35 cursor-pointer'
+                                        : 'bg-[#0b0d10] border-[#262c36] text-zinc-600 cursor-not-allowed'
+                                    }`}
+                                  >
+                                    Send with Weapon
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      playDayCard(player.id, card.instanceId, {
+                                        effectIndex: 1,
+                                      });
+                                      setExpandedCardId(null);
+                                    }}
+                                    className="w-full inline-flex items-center justify-center gap-1 rounded-sm bg-cyan-700/20 border border-cyan-500/45 px-2.5 py-1.5 text-[11px] font-bold text-cyan-200 hover:bg-cyan-700/35 cursor-pointer"
+                                  >
+                                    <Wrench className="h-3 w-3" />
+                                    Next Upgrade -2 Scrap
+                                  </button>
+                                </>
+                              )}
+
+                              {isNight &&
+                                (def.id === 'survivor' ||
+                                  def.id === 'sharpshooter') && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      disabled={
+                                        def.id === 'sharpshooter'
+                                          ? !canSharpshooterAttack
+                                          : !canSurvivorAttack
+                                      }
+                                      onClick={() => {
+                                        const dmg =
+                                          def.id === 'sharpshooter' ? 3 : 1;
+                                        setExpandedCardId(null);
+                                        onSetPendingAction({
+                                          type: 'TARGET_ZOMBIE',
+                                          cardInstanceId: card.instanceId,
+                                          effectIndex: 0,
+                                          cardName: displayName,
+                                          damagePreview: `${dmg} DMG`,
+                                          range:
+                                            def.id === 'sharpshooter'
+                                              ? 'ANY'
+                                              : 'OWN',
+                                        });
+                                      }}
+                                      className={`w-full inline-flex items-center justify-center gap-1 rounded-sm border px-2.5 py-1.5 text-[11px] font-bold ${
+                                        (
+                                          def.id === 'sharpshooter'
+                                            ? canSharpshooterAttack
+                                            : canSurvivorAttack
+                                        )
+                                          ? 'bg-rose-700/25 border-rose-500/50 text-rose-200 hover:bg-rose-700/40 cursor-pointer'
+                                          : 'bg-[#0b0d10] border-[#262c36] text-zinc-600 cursor-not-allowed'
+                                      }`}
+                                    >
+                                      <Crosshair className="h-3 w-3" />
+                                      Deal {def.id === 'sharpshooter' ? 3 : 1} DMG
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        playNightCard(player.id, card.instanceId, {
+                                          effectIndex: 1,
+                                        });
+                                        setExpandedCardId(null);
+                                      }}
+                                      className="w-full inline-flex items-center justify-center gap-1 rounded-sm bg-emerald-700/20 border border-emerald-500/45 px-2.5 py-1.5 text-[11px] font-bold text-emerald-200 hover:bg-emerald-700/35 cursor-pointer"
+                                    >
+                                      <Zap className="h-3 w-3" />
+                                      Boost Next Weapon (+
+                                      {def.id === 'sharpshooter' ? 3 : 1} DMG)
+                                    </button>
+                                  </>
+                                )}
                             </div>
-                          ) : undefined
-                        }
-                      />
-                    </div>
-                  );
-                })}
-              </div>
+                          </div>
+                        )}
+
+                        <GameCard
+                          cardId={card.defId}
+                          phaseContext={isDay ? 'DAY' : isNight ? 'NIGHT' : 'ALL'}
+                          weaponBonus={weaponBonus}
+                          playable={canInteract}
+                          selected={isExpanded || isPendingTargetCard}
+                          armTarget={isWeaponAttachTarget}
+                          isDutySurvivor={Boolean(card.isDutySurvivor)}
+                          disabled={!canInteract}
+                          size="hand"
+                          onClick={() => handleCardClick(card)}
+                          footer={
+                            isWeaponAttachTarget ? (
+                              <div className="rounded-sm bg-amber-600/25 border border-amber-400/50 py-0.5 text-center text-[9px] font-extrabold uppercase tracking-wider text-amber-200">
+                                Attach Weapon
+                              </div>
+                            ) : undefined
+                          }
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-          )}
+
+            {/* RIGHT: Physical Resting (Discard) + Lost Card Stacks */}
+            <div className="shrink-0 flex items-end gap-3 pb-2 pr-1">
+              <DeckPile
+                id="inspect-discard-pile-btn"
+                variant="discard"
+                count={player.discard.length}
+                topCardId={topDiscardCardId}
+                onClick={() => setInspectPile('DISCARD')}
+              />
+              <DeckPile
+                id="inspect-lost-pile-btn"
+                variant="lost"
+                count={player.lost.length}
+                onClick={() => setInspectPile('LOST')}
+              />
+            </div>
+          </div>
         </div>
       </section>
 
@@ -769,7 +770,7 @@ export function PlayerHand({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-display text-sm font-bold uppercase tracking-wide text-[#e6e2d8]">
-                          {def.name}
+                          {c.isDutySurvivor ? 'Duty Survivor' : def.name}
                         </span>
                         <span
                           className={`rounded-sm px-1.5 py-0.5 text-[10px] font-bold uppercase ${badge.className}`}

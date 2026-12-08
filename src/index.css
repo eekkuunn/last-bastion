@@ -265,3 +265,263 @@
   transform-origin: center;
   animation: fire-glow 1.35s ease-in-out infinite alternate;
 }
+
+/* ==========================================================================
+   Tabletop Playmat Surface & Marked Zone Framing
+   ========================================================================== */
+
+.tabletop-mat {
+  background-color: #0b0d10;
+  background-image:
+    radial-gradient(ellipse at 50% 35%, rgba(30, 38, 48, 0.36) 0%, rgba(11, 13, 16, 0.94) 78%),
+    linear-gradient(rgba(230, 226, 216, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(230, 226, 216, 0.028) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px, 28px 28px;
+}
+
+.hazard-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(217, 119, 6, 0.42) 0px,
+    rgba(217, 119, 6, 0.42) 5px,
+    rgba(11, 13, 16, 0.85) 5px,
+    rgba(11, 13, 16, 0.85) 10px
+  );
+}
+
+/* ==========================================================================
+   Phase Transition Sweeps & Banners (Dusk ~1.2s / Dawn ~1.0s)
+   ========================================================================== */
+
+@keyframes phase-backdrop-dusk {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes phase-banner-slide {
+  0% {
+    opacity: 0;
+    transform: translate3d(-48px, 0, 0) scaleY(0.85);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scaleY(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(48px, 0, 0) scaleY(0.92);
+  }
+}
+
+.animate-phase-backdrop-dusk {
+  animation: phase-backdrop-dusk 1.2s ease-out forwards;
+}
+
+.animate-phase-backdrop-dawn {
+  animation: phase-backdrop-dusk 1.0s ease-out forwards;
+}
+
+.animate-phase-banner-dusk {
+  animation: phase-banner-slide 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-phase-banner-dawn {
+  animation: phase-banner-slide 1.0s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ==========================================================================
+   Zombie Deal-In, Weapon Combat VFX, Floating Damage, & Death Shatter
+   ========================================================================== */
+
+@keyframes zombie-deal {
+  0% {
+    opacity: 0;
+    transform: translate3d(38px, -10px, 0) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes card-shake {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  18% {
+    transform: translate3d(-7px, 0, 0) rotate(-1.5deg);
+  }
+  38% {
+    transform: translate3d(7px, 0, 0) rotate(1.5deg);
+  }
+  58% {
+    transform: translate3d(-4px, 0, 0);
+  }
+  78% {
+    transform: translate3d(3px, 0, 0);
+  }
+}
+
+@keyframes card-recoil {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  20% {
+    transform: translate3d(8px, -4px, 0) scale(0.96);
+  }
+  55% {
+    transform: translate3d(-2px, 1px, 0) scale(1.01);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes melee-slash {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 160;
+  }
+  25% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -120;
+  }
+}
+
+@keyframes gunshot-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.35) rotate(-15deg);
+  }
+  22% {
+    opacity: 1;
+    transform: scale(1.12) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.38) rotate(10deg);
+  }
+}
+
+@keyframes explosion-ring {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.25);
+  }
+  55% {
+    opacity: 0.85;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+@keyframes float-dmg {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 6px, 0) scale(0.75);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(-50%, -8px, 0) scale(1.12);
+  }
+  75% {
+    opacity: 1;
+    transform: translate3d(-50%, -26px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -38px, 0) scale(0.95);
+  }
+}
+
+@keyframes zombie-die {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  32% {
+    opacity: 1;
+    transform: scale(1.04) rotate(-1.5deg);
+    filter: brightness(1.6) saturate(1.8);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.78) translate3d(0, 10px, 0) rotate(3deg);
+    filter: brightness(0.4) blur(1px);
+  }
+}
+
+@keyframes scavenge-flip {
+  0% {
+    transform: perspective(400px) rotateY(0deg) translateY(0);
+  }
+  40% {
+    transform: perspective(400px) rotateY(90deg) translateY(-8px) scale(1.06);
+  }
+  75% {
+    transform: perspective(400px) rotateY(180deg) translateY(-4px) scale(1.03);
+  }
+  100% {
+    transform: perspective(400px) rotateY(360deg) translateY(0) scale(1);
+  }
+}
+
+.animate-zombie-deal {
+  animation: zombie-deal 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-card-shake {
+  animation: card-shake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.animate-card-recoil {
+  animation: card-recoil 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-melee-slash {
+  stroke-dasharray: 160;
+  animation: melee-slash 0.36s ease-out forwards;
+}
+
+.animate-gunshot-flash {
+  animation: gunshot-flash 0.34s ease-out forwards;
+}
+
+.animate-explosion-ring {
+  animation: explosion-ring 0.44s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-float-dmg {
+  animation: float-dmg 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-zombie-die {
+  animation: zombie-die 0.32s ease-in forwards;
+}
+
+.animate-scavenge-flip {
+  animation: scavenge-flip 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+

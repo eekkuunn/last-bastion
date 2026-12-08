@@ -172,6 +172,8 @@ export interface DeckEntry<TId extends string> {
 export interface CardInstance {
   instanceId: string;
   defId: CardId;
+  /** Free Duty Survivor granted each Dawn — exhausted at end of cycle rather than entering permanent discard/deck. */
+  isDutySurvivor?: boolean;
 }
 
 // ============================================================================

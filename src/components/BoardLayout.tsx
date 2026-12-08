@@ -26,6 +26,7 @@ import { DawnModal } from './DawnModal';
 import { DuskSurgeModal } from './DuskSurgeModal';
 import { EndScreen } from './EndScreen';
 import { MarketDrawer } from './MarketDrawer';
+import { PhaseOverlay } from './PhaseOverlay';
 import { PlayerHand } from './PlayerHand';
 import { RulesModal } from './RulesModal';
 import { TopBar, type HudDrawerTab } from './TopBar';
@@ -182,7 +183,7 @@ export function BoardLayout() {
     }
   };
 
-  // Starter cards eligible for Salvage Kit culling
+  // Starter cards eligible for Salvage Kit culling (exclude ephemeral Duty Survivor)
   const salvageableStarters =
     pendingAction?.type === 'SALVAGE_CULL'
       ? [
@@ -190,11 +191,12 @@ export function BoardLayout() {
             .filter(
               (c) =>
                 c.instanceId !== pendingAction.cardInstanceId &&
-                CARDS[c.defId].isStarter,
+                CARDS[c.defId].isStarter &&
+                !c.isDutySurvivor,
             )
             .map((card) => ({ card, location: 'Hand' as const })),
           ...player.discard
-            .filter((c) => CARDS[c.defId].isStarter)
+            .filter((c) => CARDS[c.defId].isStarter && !c.isDutySurvivor)
             .map((card) => ({ card, location: 'Resting' as const })),
         ]
       : [];
@@ -202,7 +204,7 @@ export function BoardLayout() {
   const mechanicTraps = effectiveOrigin?.tower.placedTraps ?? [];
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#0b0d10] text-[#e6e2d8]">
+    <div className="tabletop-mat flex h-screen w-screen flex-col overflow-hidden text-[#e6e2d8]">
       {/* Single Compact Tactical HUD Strip */}
       <TopBar
         activeDrawer={activeDrawer}
@@ -665,6 +667,9 @@ export function BoardLayout() {
           </div>
         </div>
       )}
+
+      {/* Non-blocking Dusk / Dawn Cinematic Phase Banner */}
+      <PhaseOverlay />
 
       {/* Dusk Surge & Night 10 Apex Assignment Modal (Co-op) */}
       <DuskSurgeModal />

@@ -37,6 +37,8 @@ export interface GameCardProps {
   selected?: boolean;
   /** Highlight card with amber pulsing emphasis when attaching a Weapon to a Scavenger. */
   armTarget?: boolean;
+  /** Marks the ephemeral Free Dawn Duty Survivor granted each round. */
+  isDutySurvivor?: boolean;
   /** Optional footer slot (e.g. Market Buy / Swap buttons). */
   footer?: ReactNode;
   /** Click handler when the card itself is interactive. */
@@ -394,6 +396,7 @@ export function GameCard({
   playable = true,
   selected = false,
   armTarget = false,
+  isDutySurvivor = false,
   footer,
   onClick,
   disabled = false,
@@ -423,9 +426,11 @@ export function GameCard({
     ? 'border-amber-400 ring-2 ring-amber-400/60 shadow-[0_0_24px_rgba(245,158,11,0.35)]'
     : selected
       ? `${theme.activeBorder} shadow-2xl`
-      : playable
-        ? `${theme.frameBorder} ${theme.hoverGlow}`
-        : 'border-zinc-700/80';
+      : isDutySurvivor && playable
+        ? 'border-amber-400/85 ring-1 ring-emerald-400/50 shadow-[0_0_20px_rgba(245,158,11,0.22)]'
+        : playable
+          ? `${theme.frameBorder} ${theme.hoverGlow}`
+          : 'border-zinc-700/80';
 
   const stateOpacity =
     armTarget || selected || playable
@@ -446,7 +451,7 @@ export function GameCard({
       <div className="relative z-10 flex flex-col gap-0.5">
         <div className="flex items-start justify-between gap-1">
           <h3 className="text-[11px] font-extrabold tracking-tight text-zinc-100 leading-[1.15]">
-            {def.name}
+            {isDutySurvivor ? 'Duty Survivor' : def.name}
           </h3>
 
           {cost !== undefined && (
@@ -472,11 +477,18 @@ export function GameCard({
         </div>
 
         <div className="flex items-center justify-between gap-1">
-          <span
-            className={`inline-block rounded px-1.5 py-[1px] text-[8px] font-extrabold uppercase tracking-wider ${timingPill.className}`}
-          >
-            {timingPill.label}
-          </span>
+          <div className="flex items-center gap-1">
+            <span
+              className={`inline-block rounded px-1.5 py-[1px] text-[8px] font-extrabold uppercase tracking-wider ${timingPill.className}`}
+            >
+              {timingPill.label}
+            </span>
+            {isDutySurvivor && (
+              <span className="rounded bg-amber-500/25 border border-amber-400/65 px-1 py-[1px] text-[7.5px] font-extrabold uppercase tracking-wider text-amber-200">
+                FREE • DAWN
+              </span>
+            )}
+          </div>
           {def.lostOnPlay && (
             <span className="rounded bg-rose-950/90 border border-rose-500/40 px-1 py-[1px] text-[8px] font-extrabold uppercase tracking-wider text-rose-300">
               1-USE

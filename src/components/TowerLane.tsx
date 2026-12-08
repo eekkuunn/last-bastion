@@ -1,9 +1,9 @@
+import { useEffect, useRef, useState } from 'react';
 import {
   Crosshair,
   Flame,
   Heart,
   Lock,
-  RadioTower,
   Shield,
   Skull,
   Sparkles,
@@ -23,8 +23,14 @@ import {
   getEffectiveTowerOwner,
   isAdjacentTargetingBlocked,
 } from '../engine/utils';
+import {
+  subscribePhaseTransition,
+  subscribeZombieHit,
+  type ZombieHitVfx,
+} from '../engine/vfx';
 import { TowerVisual } from './TowerVisual';
-import { getKeywordBadge, type PendingUiAction } from './uiTypes';
+import { ZombieCard } from './ZombieCard';
+import type { PendingUiAction } from './uiTypes';
 
 interface TowerLaneProps {
   towerOwner: PlayerState;
@@ -39,6 +45,11 @@ interface TowerLaneProps {
   onSelectTowerHeal: (targetPlayerId: string) => void;
   onSelectActivePlayer?: (seatIndex: number) => void;
   onCancelPending: () => void;
+}
+
+interface DyingZombieEntry {
+  zombie: ZombieInstance;
+  vfx: ZombieHitVfx | null;
 }
 
 export function TowerLane({
@@ -60,6 +71,99 @@ export function TowerLane({
   const players = useGameStore((s) => s.players);
   const compound = useGameStore((s) => s.compound);
 
+  // Staggered Dusk deal-in order map: zombieInstanceId -> stagger index (0, 1, 2...)
+  const [dealOrderMap, setDealOrderMap] = useState<Record<string, number>>({});
+  // Active hit VFX map: zombieInstanceId -> ZombieHitVfx
+  const [hitVfxMap, setHitVfxMap] = useState<Record<string, ZombieHitVfx>>({});
+  // Briefly retained dying zombies so players see hit VFX + red shatter fade before removal
+  const [dyingZombies, setDyingZombies] = useState<DyingZombieEntry[]>([]);
+
+  const prevLaneRef = useRef<ZombieInstance[]>(towerOwner.tower.lane);
+  const latestHitRef = useRef<Record<string, ZombieHitVfx>>({});
+
+  // Subscribe to Dusk spawns for staggered zombie deal-in animation (120ms apart)
+  useEffect(() => {
+    const timers: number[] = [];
+    const unsub = subscribePhaseTransition((evt) => {
+      if (evt.kind !== 'DUSK' || evt.spawnedZombieIds.length === 0) return;
+      const map: Record<string, number> = {};
+      evt.spawnedZombieIds.forEach((id, idx) => {
+        map[id] = idx;
+      });
+      setDealOrderMap(map);
+      const t = window.setTimeout(() => setDealOrderMap({}), 1400);
+      timers.push(t);
+    });
+    return () => {
+      unsub();
+      timers.forEach((t) => window.clearTimeout(t));
+    };
+  }, []);
+
+  // Subscribe to Weapon/Trap/Turret/Flare hit VFX for this Tower's lane
+  useEffect(() => {
+    const timers: number[] = [];
+    const unsub = subscribeZombieHit((evt) => {
+      if (evt.laneOwnerId !== towerOwner.id) return;
+      latestHitRef.current[evt.zombieInstanceId] = evt;
+
+      const trigger = () => {
+        setHitVfxMap((prev) => ({ ...prev, [evt.zombieInstanceId]: evt }));
+        const clearTimer = window.setTimeout(() => {
+          setHitVfxMap((prev) => {
+            if (prev[evt.zombieInstanceId]?.id !== evt.id) return prev;
+            const copy = { ...prev };
+            delete copy[evt.zombieInstanceId];
+            return copy;
+          });
+        }, 620);
+        timers.push(clearTimer);
+      };
+
+      if (evt.delayMs > 0) {
+        timers.push(window.setTimeout(trigger, evt.delayMs));
+      } else {
+        trigger();
+      }
+    });
+    return () => {
+      unsub();
+      timers.forEach((t) => window.clearTimeout(t));
+    };
+  }, [towerOwner.id]);
+
+  // Retain killed zombies briefly (~360ms) so the red shatter death animation plays out cleanly
+  useEffect(() => {
+    const prevLane = prevLaneRef.current;
+    const currLane = towerOwner.tower.lane;
+    prevLaneRef.current = currLane;
+
+    if (towerOwner.tower.fallen) {
+      setDyingZombies([]);
+      return;
+    }
+
+    const currIds = new Set(currLane.map((z) => z.instanceId));
+    const removed = prevLane.filter((z) => !currIds.has(z.instanceId));
+    if (removed.length === 0) return;
+
+    const newDying: DyingZombieEntry[] = removed.map((z) => ({
+      zombie: z,
+      vfx: latestHitRef.current[z.instanceId] ?? null,
+    }));
+
+    setDyingZombies((prev) => [...prev, ...newDying]);
+
+    const removedIds = new Set(removed.map((z) => z.instanceId));
+    const timer = window.setTimeout(() => {
+      setDyingZombies((prev) =>
+        prev.filter((entry) => !removedIds.has(entry.zombie.instanceId)),
+      );
+    }, 380);
+
+    return () => window.clearTimeout(timer);
+  }, [towerOwner.tower.lane, towerOwner.tower.fallen]);
+
   const stateSnapshot = useGameStore.getState();
   const effectiveOrigin = getEffectiveTowerOwner(stateSnapshot, activePlayer);
   const howlerActive = isAdjacentTargetingBlocked(stateSnapshot);
@@ -72,7 +176,6 @@ export function TowerLane({
     !isOriginTower &&
     areSeatsAdjacent(effectiveOrigin!, towerOwner);
 
-  // Evacuated teammates currently hosted on this Tower
   const hostedEvacuees = players.filter(
     (p) => p.tower.fallen && p.tower.hostPlayerId === towerOwner.id,
   );
@@ -150,7 +253,6 @@ export function TowerLane({
         ? 'bg-amber-500'
         : 'bg-rose-600';
 
-  // Determine targeting state for this specific lane/tower
   const isTargetingZombie =
     pendingAction?.type === 'TARGET_ZOMBIE' ||
     pendingAction?.type === 'SEARCHLIGHTS';
@@ -188,7 +290,6 @@ export function TowerLane({
     isLaneValidForTarget &&
     tower.lane.length > 0;
 
-  // Individual zombie clickability (includes The Behemoth GLOBAL_TARGETABLE exception!)
   const isZombieClickable = (zombie: ZombieInstance): boolean => {
     if (!isTargetingZombie) return false;
     if (ZOMBIES[zombie.defId].keywords.includes('GLOBAL_TARGETABLE')) {
@@ -213,6 +314,8 @@ export function TowerLane({
     !compound.flareLauncherUsedTonight &&
     tower.lane.length > 0;
 
+  const hasVisibleLaneCards = tower.lane.length > 0 || dyingZombies.length > 0;
+
   return (
     <section
       id={`tower-card-${towerOwner.id}`}
@@ -229,8 +332,8 @@ export function TowerLane({
                 ? 'border-cyan-400 bg-cyan-950/20'
                 : 'border-rose-500/80 bg-rose-950/20'
               : isActivePlayersTower && isMultiTower
-                ? 'border-amber-500/55 bg-[#13161b]'
-                : 'border-[#262c36] bg-[#13161b]/95'
+                ? 'border-amber-500/55 bg-[#13161b]/95'
+                : 'border-[#262c36] bg-[#13161b]/92'
       }`}
     >
       {/* Top Fortification Block — Spotlight Target: "tower" */}
@@ -508,7 +611,7 @@ export function TowerLane({
       {/* Zombie Lane — Spotlight Target: "lane" */}
       <div
         data-tour={isTourTarget ? 'lane' : undefined}
-        className="flex flex-1 min-h-0 flex-col rounded-sm border border-[#262c36] bg-[#0b0d10]/85 p-2"
+        className="flex flex-1 min-h-0 flex-col rounded-sm border border-dashed border-[#2c3442] bg-[#0b0d10]/85 p-2"
       >
         <div className="mb-1.5 shrink-0 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
@@ -544,142 +647,57 @@ export function TowerLane({
           )}
         </div>
 
-        {tower.lane.length === 0 ? (
+        {!hasVisibleLaneCards ? (
           <div className="flex flex-1 min-h-[76px] items-center justify-center rounded-sm border border-dashed border-[#262c36] bg-[#0e1116]/60 text-center font-display text-xs font-bold uppercase tracking-widest text-slate-500">
             {phase === 'DAY'
               ? 'Perimeter Clear — Horde Spawns at Dusk'
               : 'Lane Eliminated'}
           </div>
         ) : (
-          <div className="flex flex-1 min-h-0 items-stretch gap-2 overflow-x-auto pb-0.5">
+          <div className="flex flex-1 min-h-0 items-stretch gap-2 overflow-x-auto overflow-y-visible pb-0.5 pt-1">
             {tower.lane.map((zombie, index) => {
               const def = ZOMBIES[zombie.defId];
-              const isApex = def.tier === 'APEX';
               const clickable = isZombieClickable(zombie);
               const isBehemothGlobal =
                 isTargetingZombie &&
                 !isLaneValidForTarget &&
                 def.keywords.includes('GLOBAL_TARGETABLE');
-              const zHpPct = Math.max(
-                0,
-                Math.round((zombie.currentHp / Math.max(1, zombie.maxHp)) * 100),
-              );
-              const otherCount = tower.lane.length - 1;
-              const effectiveDmg =
-                zombie.damage +
-                (def.damagePerOtherZombieInLane
-                  ? def.damagePerOtherZombieInLane * otherCount
-                  : 0);
-
               return (
-                <button
+                <ZombieCard
                   key={zombie.instanceId}
-                  type="button"
-                  disabled={!clickable}
-                  onClick={() => clickable && onSelectZombie(towerOwner.id, zombie)}
-                  className={`group relative flex ${
-                    isMultiTower ? 'w-44' : 'w-48'
-                  } shrink-0 flex-col justify-between rounded-sm border p-2 text-left transition-all ${
-                    clickable
-                      ? isBehemothGlobal
-                        ? 'border-cyan-400 bg-cyan-950/35 hover:bg-cyan-950/55 cursor-pointer'
-                        : 'border-rose-500 bg-[#18141a] hover:bg-rose-950/45 hover:-translate-y-0.5 cursor-pointer'
-                      : isApex
-                        ? 'border-rose-600/60 bg-[#171216] cursor-default'
-                        : 'border-[#2a313d] bg-[#13161b] cursor-default'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-1">
-                      <span
-                        className={`rounded-sm px-1.5 py-0.5 font-mono-num text-[9px] font-bold uppercase tracking-wider ${
-                          isApex
-                            ? 'bg-rose-700/35 text-rose-200 border border-rose-500/50'
-                            : def.tier === 3
-                              ? 'bg-rose-600/20 text-rose-300'
-                              : def.tier === 2
-                                ? 'bg-amber-600/20 text-amber-300'
-                                : 'bg-[#1f252f] text-slate-300'
-                        }`}
-                      >
-                        {isApex ? 'APEX' : `T${def.tier}`}
-                      </span>
-                      {index === 0 && (
-                        <span className="font-display text-[9px] font-bold uppercase tracking-widest text-cyan-400">
-                          Lead
-                        </span>
-                      )}
-                    </div>
-
-                    <h3 className="mt-1 font-display text-sm font-extrabold uppercase tracking-wide text-[#e6e2d8] truncate">
-                      {def.name}
-                    </h3>
-
-                    <div className="mt-1 flex items-center gap-1 font-mono-num text-[10px] font-bold">
-                      <span className="rounded-sm bg-[#0b0d10] border border-[#262c36] px-1.5 py-0.5 text-emerald-300">
-                        HP {zombie.currentHp}/{zombie.maxHp}
-                      </span>
-                      <span className="rounded-sm bg-[#0b0d10] border border-[#262c36] px-1.5 py-0.5 text-rose-300">
-                        DMG {effectiveDmg}
-                        {def.attackCount > 1 ? `×${def.attackCount}` : ''}
-                      </span>
-                    </div>
-
-                    <div className="mt-1 h-1 w-full overflow-hidden bg-[#0b0d10]">
-                      <div
-                        className="h-full bg-rose-600 transition-all duration-200"
-                        style={{ width: `${zHpPct}%` }}
-                      />
-                    </div>
-
-                    {def.keywords.length > 0 && (
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {def.keywords.map((kw) => {
-                          const isStripped =
-                            (kw === 'ARMOR' && zombie.armorStripped) ||
-                            (kw === 'AMBUSH' && zombie.ambushStripped);
-                          const badge = getKeywordBadge(
-                            kw,
-                            zombie.armor,
-                            isStripped,
-                          );
-                          return (
-                            <span
-                              key={kw}
-                              title={badge.tooltip}
-                              className={`rounded-sm px-1 py-0.5 text-[9px] font-bold uppercase ${badge.className}`}
-                            >
-                              {badge.label}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="mt-1.5 pt-1 border-t border-[#262c36]">
-                    {clickable ? (
-                      <span className="inline-flex items-center gap-1 font-display text-[11px] font-extrabold uppercase tracking-wider text-rose-300">
-                        {isBehemothGlobal ? (
-                          <RadioTower className="h-3 w-3 text-cyan-300" />
-                        ) : (
-                          <Crosshair className="h-3 w-3" />
-                        )}
-                        {pendingAction?.type === 'SEARCHLIGHTS'
-                          ? 'Strip Keywords'
-                          : isBehemothGlobal
-                            ? 'Global Attack'
-                            : 'Attack'}
-                      </span>
-                    ) : (
-                      <p className="text-[10px] leading-tight text-slate-400 line-clamp-2">
-                        {def.description}
-                      </p>
-                    )}
-                  </div>
-                </button>
+                  zombie={zombie}
+                  index={index}
+                  otherCount={tower.lane.length - 1}
+                  isMultiTower={isMultiTower}
+                  clickable={clickable}
+                  isBehemothGlobal={isBehemothGlobal}
+                  pendingAction={pendingAction}
+                  dealOrder={dealOrderMap[zombie.instanceId] ?? null}
+                  hitVfx={hitVfxMap[zombie.instanceId] ?? null}
+                  isDying={false}
+                  onClick={() => onSelectZombie(towerOwner.id, zombie)}
+                />
               );
             })}
+
+            {/* Briefly retained dying zombies playing red shatter fade + floating KILLED! */}
+            {dyingZombies.map((entry) => (
+              <ZombieCard
+                key={`dying-${entry.zombie.instanceId}`}
+                zombie={entry.zombie}
+                index={-1}
+                otherCount={tower.lane.length}
+                isMultiTower={isMultiTower}
+                clickable={false}
+                isBehemothGlobal={false}
+                pendingAction={pendingAction}
+                hitVfx={
+                  hitVfxMap[entry.zombie.instanceId] ?? entry.vfx ?? null
+                }
+                isDying={true}
+                onClick={() => {}}
+              />
+            ))}
           </div>
         )}
       </div>

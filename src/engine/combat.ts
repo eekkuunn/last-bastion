@@ -793,10 +793,13 @@ export function resolveHordeStrikeInPlace(state: GameState): void {
     return;
   }
 
-  // 5. Night-end cleanup: discard remaining hand, clear temporary Barricades/Traps/bonuses.
+  // 5. Night-end cleanup: discard remaining hand (exhausting ephemeral Duty Survivors), clear temporary Barricades/Traps/bonuses.
   for (const player of state.players) {
     if (player.hand.length > 0) {
-      player.discard.push(...player.hand);
+      const permanentRemaining = player.hand.filter((c) => !c.isDutySurvivor);
+      if (permanentRemaining.length > 0) {
+        player.discard.push(...permanentRemaining);
+      }
       player.hand = [];
     }
     player.tower.barricadeHp = 0;
@@ -819,7 +822,7 @@ function removeCardFromHandToPile(
   const [removed] = player.hand.splice(idx, 1);
   if (toLost) {
     player.lost.push(removed);
-  } else {
+  } else if (!removed.isDutySurvivor) {
     player.discard.push(removed);
   }
   return removed;

@@ -185,14 +185,28 @@ export function createInitialGameState(config: StartGameConfig): GameState {
     `New ${config.mode} campaign started (${playerCount} player(s), ${state.scavengeDeck.length}-card Scavenge Deck, ${apexCount} hidden Apex threat(s)).`,
   );
 
-  // Start directly on Round 1, Phase: DAY, drawing opening hand of 6 cards (no returning scavengers on Day 1).
+  // Start directly on Round 1, Phase: DAY, drawing opening hand of 6 cards + 1 Free Duty Survivor.
   state.phase = 'DAY';
   for (const player of state.players) {
     drawCardsForPlayer(state, player, BASE_HAND_SIZE);
+    grantDutySurvivor(state, player);
   }
-  appendLog(state, 'Round 1 — DAY phase begins.');
+  appendLog(
+    state,
+    'Round 1 — DAY phase begins (+1 Free Duty Survivor per defender).',
+  );
 
   return state;
+}
+
+/** Grant 1 ephemeral Free Dawn Duty Survivor to the start of a player's hand. */
+function grantDutySurvivor(state: GameState, player: PlayerState): void {
+  const dutyCard: CardInstance = {
+    instanceId: allocateId(state, 'duty'),
+    defId: 'survivor',
+    isDutySurvivor: true,
+  };
+  player.hand.unshift(dutyCard);
 }
 
 // ============================================================================
@@ -316,7 +330,9 @@ export function continueDawnResolutionInPlace(state: GameState): void {
 
         // Empty scavenge deck fallback: safe return.
         assignment.resolved = true;
-        player.discard.push(assignment.allyCard);
+        if (!assignment.allyCard.isDutySurvivor) {
+          player.discard.push(assignment.allyCard);
+        }
         if (assignment.attachedWeapon) {
           player.discard.push(assignment.attachedWeapon);
         }
@@ -327,7 +343,9 @@ export function continueDawnResolutionInPlace(state: GameState): void {
       const flipped = drawScavengeCard(state);
       if (!flipped) {
         assignment.resolved = true;
-        player.discard.push(assignment.allyCard);
+        if (!assignment.allyCard.isDutySurvivor) {
+          player.discard.push(assignment.allyCard);
+        }
         if (assignment.attachedWeapon) {
           player.discard.push(assignment.attachedWeapon);
         }
@@ -341,23 +359,27 @@ export function continueDawnResolutionInPlace(state: GameState): void {
     }
   }
 
-  // All scavenge assignments across all players are resolved — clear scavenge zones & draw hands!
+  // All scavenge assignments across all players are resolved — clear scavenge zones, draw hands, & grant 1 Free Duty Survivor!
   for (const player of state.players) {
     player.scavengeZone = [];
     const targetHandSize =
       BASE_HAND_SIZE + (hasTowerUpgrade(player, 'supply_locker') ? 1 : 0);
     const drawn = drawCardsForPlayer(state, player, targetHandSize);
+    grantDutySurvivor(state, player);
     const report = state.dawnReport?.playerReports.find(
       (r) => r.playerId === player.id,
     );
     if (report) {
-      report.cardsDrawn = drawn.length;
+      report.cardsDrawn = drawn.length + 1;
     }
   }
 
   refreshRadioDishPeek(state);
   state.phase = 'DAY';
-  appendLog(state, `Round ${state.round} — DAY phase begins.`);
+  appendLog(
+    state,
+    `Round ${state.round} — DAY phase begins (+1 Free Duty Survivor per defender).`,
+  );
 }
 
 /** Resolve a single flipped Scavenge card for an assignment and append to dawnReport. */
@@ -371,7 +393,10 @@ function resolveScavengeOutcomeInPlace(
   state.scavengeDiscard.push(scavengeCard);
 
   const def = SCAVENGE_CARDS[scavengeCard.defId];
-  const allyName = CARDS[assignment.allyCard.defId].name;
+  const isDuty = Boolean(assignment.allyCard.isDutySurvivor);
+  const allyName = isDuty
+    ? 'Duty Survivor'
+    : CARDS[assignment.allyCard.defId].name;
   const weaponName = assignment.attachedWeapon
     ? CARDS[assignment.attachedWeapon.defId].name
     : null;
@@ -412,7 +437,9 @@ function resolveScavengeOutcomeInPlace(
     if (passed) {
       scrapGained = hazard.scrapOnPass + assignment.bonusScrap;
       player.scrap += scrapGained;
-      player.discard.push(assignment.allyCard);
+      if (!isDuty) {
+        player.discard.push(assignment.allyCard);
+      }
       if (assignment.attachedWeapon) {
         player.discard.push(assignment.attachedWeapon);
       }
@@ -435,11 +462,15 @@ function resolveScavengeOutcomeInPlace(
       // Field Hospital safety net saves the first Lost Survivor per player (0 Scrap).
       player.fieldHospitalUsed = true;
       outcomeType = 'SAVED_BY_FIELD_HOSPITAL';
-      player.discard.push(assignment.allyCard);
+      if (!isDuty) {
+        player.discard.push(assignment.allyCard);
+      }
       if (assignment.attachedWeapon) {
         player.discard.push(assignment.attachedWeapon);
       }
-      summary = `${allyName} failed ${def.name}, but Field Hospital saved them! Returned to Discard with 0 Scrap.`;
+      summary = `${allyName} failed ${def.name}, but Field Hospital saved them! ${
+        isDuty ? 'Duty shift ended safely' : 'Returned to Discard'
+      } with 0 Scrap.`;
     } else {
       outcomeType = 'LOST';
       player.lost.push(assignment.allyCard);
@@ -470,8 +501,10 @@ function resolveScavengeOutcomeInPlace(
       cardGainedId = def.grantCardId;
     }
 
-    // Returning Survivor & attached Weapon go to discard ("Resting").
-    player.discard.push(assignment.allyCard);
+    // Returning permanent Survivor & attached Weapon go to discard ("Resting"); Duty Survivor exhausts cleanly.
+    if (!isDuty) {
+      player.discard.push(assignment.allyCard);
+    }
     if (assignment.attachedWeapon) {
       player.discard.push(assignment.attachedWeapon);
     }
@@ -767,7 +800,7 @@ export function playDayCard(
       player.hand.splice(cardIdx, 1);
       if (cardDef.lostOnPlay) {
         player.lost.push(card);
-      } else {
+      } else if (!card.isDutySurvivor) {
         player.discard.push(card);
       }
 
@@ -875,7 +908,8 @@ export function playDayCard(
         const handCullIdx = player.hand.findIndex(
           (c) =>
             c.instanceId === options.cullCardInstanceId &&
-            CARDS[c.defId].isStarter,
+            CARDS[c.defId].isStarter &&
+            !c.isDutySurvivor,
         );
         if (handCullIdx !== -1) {
           const [culled] = player.hand.splice(handCullIdx, 1);
