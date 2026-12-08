@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Building2,
   Coins,
@@ -13,6 +13,8 @@ import {
   Sun,
   Sunrise,
   Swords,
+  Volume2,
+  VolumeX,
   Wrench,
 } from 'lucide-react';
 import {
@@ -20,6 +22,11 @@ import {
   COMPOUND_EXTRA_PLAYER_COST_STEP,
 } from '../data/upgrades';
 import { ZOMBIES } from '../data/zombies';
+import {
+  isSfxMuted,
+  subscribeSfxMuted,
+  toggleSfxMuted,
+} from '../engine/sfx';
 import { useGameStore } from '../engine/store';
 import type { CompoundBuildingId } from '../engine/types';
 import { CompoundVisual } from './CompoundVisual';
@@ -70,6 +77,9 @@ export function TopBar({
 
   const [apexOpen, setApexOpen] = useState(false);
   const [compoundOpen, setCompoundOpen] = useState(false);
+  const [sfxMuted, setSfxMuted] = useState<boolean>(() => isSfxMuted());
+
+  useEffect(() => subscribeSfxMuted(setSfxMuted), []);
 
   const activePlayer = players[activePlayerIndex] ?? players[0];
   const revealedApexes = activeApexIds.map((id) => ZOMBIES[id]);
@@ -425,6 +435,29 @@ export function TopBar({
               )}
             </button>
           )}
+
+          {/* SFX Mute Toggle */}
+          <button
+            type="button"
+            id="toggle-sfx-btn"
+            onClick={() => toggleSfxMuted()}
+            aria-pressed={sfxMuted}
+            title={sfxMuted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
+            className={`inline-flex items-center gap-1 rounded-sm border px-2 py-1 font-display text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+              sfxMuted
+                ? 'border-[#262c36] bg-[#0e1116] text-slate-500 hover:border-slate-500 hover:text-slate-300'
+                : 'border-emerald-500/40 bg-emerald-950/30 text-emerald-300 hover:border-emerald-400/60 hover:bg-emerald-950/50'
+            }`}
+          >
+            {sfxMuted ? (
+              <VolumeX className="h-3.5 w-3.5 text-slate-500" />
+            ) : (
+              <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
+            )}
+            <span className="hidden xl:inline">
+              {sfxMuted ? 'SFX OFF' : 'SFX ON'}
+            </span>
+          </button>
 
           {/* Board Tour Replay */}
           <button
