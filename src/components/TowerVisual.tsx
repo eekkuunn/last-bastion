@@ -88,13 +88,13 @@ export function TowerVisual({
 
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-lg border transition-colors duration-700 ${
+      className={`relative w-full overflow-hidden rounded-sm border transition-colors duration-700 ${
         damageFlash
           ? 'animate-tower-shake border-rose-500'
           : isNight
-            ? 'border-rose-950/70'
-            : 'border-amber-900/40'
-      } ${compact ? 'h-28 sm:h-32' : 'h-40 sm:h-44'}`}
+            ? 'border-rose-950/75'
+            : 'border-amber-900/45'
+      } ${compact ? 'h-20 sm:h-24' : 'h-24 sm:h-28'}`}
       style={{
         background: isNight
           ? 'linear-gradient(180deg, #090a1a 0%, #171126 48%, #3b1220 76%, #09090b 82%, #09090b 100%)'

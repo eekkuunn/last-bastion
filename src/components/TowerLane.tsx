@@ -30,6 +30,7 @@ interface TowerLaneProps {
   towerOwner: PlayerState;
   activePlayer: PlayerState;
   isMultiTower: boolean;
+  isTourTarget?: boolean;
   pendingAction: PendingUiAction;
   onStartSearchlights: (playerId: string) => void;
   onStartFlareLauncher: () => void;
@@ -44,6 +45,7 @@ export function TowerLane({
   towerOwner,
   activePlayer,
   isMultiTower,
+  isTourTarget = false,
   pendingAction,
   onStartSearchlights,
   onStartFlareLauncher,
@@ -83,37 +85,40 @@ export function TowerLane({
     return (
       <section
         id={`tower-card-${towerOwner.id}`}
-        className={`flex flex-col justify-between rounded-xl border p-4 transition-colors ${
+        className={`flex flex-col justify-between rounded-sm border p-3 transition-colors tactical-corners ${
           isActivePlayersTower
-            ? 'border-rose-500/50 bg-rose-950/15'
-            : 'border-zinc-800 bg-zinc-900/50 opacity-85'
+            ? 'border-rose-600/55 bg-rose-950/20'
+            : 'border-[#262c36] bg-[#13161b]/70 opacity-85'
         }`}
       >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="font-mono-num rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-400">
-              T{towerOwner.seatIndex + 1}
-            </span>
-            <h2 className="text-sm font-bold text-zinc-300">
-              {towerOwner.name}
-            </h2>
-            <span className="rounded bg-rose-500/20 border border-rose-500/45 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300">
-              EVACUATED
-            </span>
+        <div
+          data-tour={isTourTarget ? 'tower' : undefined}
+          className="space-y-2"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="font-mono-num rounded-sm bg-[#1c2129] border border-[#2c3340] px-1.5 py-0.5 text-[10px] font-bold text-slate-400">
+                T{towerOwner.seatIndex + 1}
+              </span>
+              <h2 className="font-display text-sm font-extrabold uppercase tracking-wider text-zinc-300">
+                {towerOwner.name}
+              </h2>
+              <span className="rounded-sm bg-rose-700/25 border border-rose-500/50 px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-rose-300">
+                EVACUATED
+              </span>
+            </div>
+
+            {onSelectActivePlayer && !isActivePlayersTower && !pendingAction && (
+              <button
+                type="button"
+                onClick={() => onSelectActivePlayer(towerOwner.seatIndex)}
+                className="rounded-sm border border-[#323a47] bg-[#191e26] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#e6e2d8] hover:border-amber-500/50 cursor-pointer"
+              >
+                Play Hand
+              </button>
+            )}
           </div>
 
-          {onSelectActivePlayer && !isActivePlayersTower && !pendingAction && (
-            <button
-              type="button"
-              onClick={() => onSelectActivePlayer(towerOwner.seatIndex)}
-              className="rounded-md border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] font-semibold text-zinc-200 hover:bg-zinc-700 cursor-pointer"
-            >
-              Play Hand
-            </button>
-          )}
-        </div>
-
-        <div className="my-2.5">
           <TowerVisual
             tower={tower}
             phase={phase}
@@ -123,7 +128,10 @@ export function TowerLane({
           />
         </div>
 
-        <div className="flex items-center justify-between text-[11px] text-slate-400">
+        <div
+          data-tour={isTourTarget ? 'lane' : undefined}
+          className="mt-2 flex items-center justify-between border-t border-[#262c36] pt-2 font-mono-num text-[11px] text-slate-400"
+        >
           <span>Hand: {towerOwner.hand.length} cards</span>
           <span>Scrap: {towerOwner.scrap}</span>
         </div>
@@ -140,7 +148,7 @@ export function TowerLane({
       ? 'bg-emerald-500'
       : hpPercent > 30
         ? 'bg-amber-500'
-        : 'bg-rose-500';
+        : 'bg-rose-600';
 
   // Determine targeting state for this specific lane/tower
   const isTargetingZombie =
@@ -208,54 +216,62 @@ export function TowerLane({
   return (
     <section
       id={`tower-card-${towerOwner.id}`}
-      className={`flex flex-col gap-3 rounded-xl border p-3.5 shadow-lg transition-all ${
+      className={`flex flex-col gap-2 rounded-sm border p-2.5 shadow-lg transition-all tactical-corners ${
+        !isMultiTower ? 'h-full min-h-0' : ''
+      } ${
         isTowerValidForHeal
-          ? 'border-emerald-400 bg-emerald-950/20 shadow-emerald-950/30'
+          ? 'border-emerald-400 bg-emerald-950/20'
           : isLockedByHowler
-            ? 'border-rose-500/60 bg-rose-950/15'
+            ? 'border-rose-600/65 bg-rose-950/20'
             : (isTargetingZombie && isLaneValidForTarget && tower.lane.length > 0) ||
                 isLaneValidForAoe
               ? isAdjacentToOrigin
-                ? 'border-cyan-400 bg-cyan-950/15 shadow-cyan-950/30'
-                : 'border-rose-500/75 bg-rose-950/15'
+                ? 'border-cyan-400 bg-cyan-950/20'
+                : 'border-rose-500/80 bg-rose-950/20'
               : isActivePlayersTower && isMultiTower
-                ? 'border-amber-500/45 bg-zinc-900/95'
-                : 'border-zinc-800 bg-zinc-900/85'
+                ? 'border-amber-500/55 bg-[#13161b]'
+                : 'border-[#262c36] bg-[#13161b]/95'
       }`}
     >
-      {/* Tower Header + Status */}
-      <div>
-        <div className="flex flex-wrap items-start justify-between gap-2">
+      {/* Top Fortification Block — Spotlight Target: "tower" */}
+      <div
+        data-tour={isTourTarget ? 'tower' : undefined}
+        className="shrink-0"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {isMultiTower && (
               <span
-                className={`font-mono-num rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                className={`font-mono-num rounded-sm px-1.5 py-0.5 text-[10px] font-bold ${
                   isActivePlayersTower
                     ? 'bg-amber-500 text-zinc-950'
-                    : 'bg-zinc-800 text-slate-300'
+                    : 'bg-[#1c2129] text-slate-300 border border-[#2c3340]'
                 }`}
               >
                 T{towerOwner.seatIndex + 1}
               </span>
             )}
-            <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-100">
+            <h2 className="font-display text-sm font-extrabold uppercase tracking-wider text-[#e6e2d8]">
               {isMultiTower ? `${towerOwner.name}'s Tower` : 'Bastion Tower'}
             </h2>
 
             {isMultiTower && isActivePlayersTower && (
-              <span className="rounded bg-amber-500/15 border border-amber-500/35 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-300">
+              <span className="rounded-sm bg-amber-600/20 border border-amber-500/45 px-1.5 py-0.5 font-display text-[10px] font-bold uppercase tracking-wider text-amber-300">
                 Active
               </span>
             )}
 
-            {isMultiTower && isAdjacentToOrigin && !isLockedByHowler && (isTargetingZombie || isLaneValidForAoe || isTowerValidForHeal) && (
-              <span className="rounded bg-cyan-500/20 border border-cyan-500/45 px-1.5 py-0.5 text-[10px] font-bold uppercase text-cyan-200">
-                Adjacent In Range
-              </span>
-            )}
+            {isMultiTower &&
+              isAdjacentToOrigin &&
+              !isLockedByHowler &&
+              (isTargetingZombie || isLaneValidForAoe || isTowerValidForHeal) && (
+                <span className="rounded-sm bg-cyan-600/20 border border-cyan-500/50 px-1.5 py-0.5 font-display text-[10px] font-bold uppercase text-cyan-200">
+                  Adjacent In Range
+                </span>
+              )}
 
             {isLockedByHowler && (
-              <span className="inline-flex items-center gap-1 rounded bg-rose-600/25 border border-rose-500/50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-rose-200">
+              <span className="inline-flex items-center gap-1 rounded-sm bg-rose-700/25 border border-rose-500/55 px-1.5 py-0.5 font-display text-[10px] font-bold uppercase text-rose-200">
                 <Lock className="h-3 w-3" />
                 Howler Locked
               </span>
@@ -264,7 +280,7 @@ export function TowerLane({
             {hostedEvacuees.map((evac) => (
               <span
                 key={evac.id}
-                className="inline-flex items-center gap-1 rounded bg-cyan-500/15 border border-cyan-500/40 px-2 py-0.5 text-[10px] font-bold text-cyan-200"
+                className="inline-flex items-center gap-1 rounded-sm bg-cyan-950/45 border border-cyan-500/45 px-1.5 py-0.5 text-[10px] font-bold text-cyan-200"
                 title={`${evac.name} evacuated here after their Tower fell`}
               >
                 <Users className="h-3 w-3 text-cyan-400" />
@@ -273,15 +289,15 @@ export function TowerLane({
             ))}
 
             {towerOwner.pendingWeaponBoost > 0 && phase === 'NIGHT' && (
-              <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 border border-emerald-500/35 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                <Zap className="h-3 w-3" />+{towerOwner.pendingWeaponBoost} Wpn
+              <span className="inline-flex items-center gap-1 rounded-sm bg-emerald-950/50 border border-emerald-500/40 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-emerald-300">
+                <Zap className="h-3 w-3" />+{towerOwner.pendingWeaponBoost} WPN
               </span>
             )}
 
             {towerOwner.nextUpgradeCostReductionToday > 0 && phase === 'DAY' && (
-              <span className="inline-flex items-center gap-1 rounded bg-cyan-500/15 border border-cyan-500/35 px-1.5 py-0.5 text-[10px] font-bold text-cyan-300">
+              <span className="inline-flex items-center gap-1 rounded-sm bg-cyan-950/50 border border-cyan-500/40 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-cyan-300">
                 <Wrench className="h-3 w-3" />-
-                {towerOwner.nextUpgradeCostReductionToday} Upg
+                {towerOwner.nextUpgradeCostReductionToday} UPG
               </span>
             )}
           </div>
@@ -294,7 +310,7 @@ export function TowerLane({
                 <button
                   type="button"
                   onClick={() => onSelectActivePlayer(towerOwner.seatIndex)}
-                  className="rounded-md border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[10px] font-semibold text-zinc-200 hover:bg-zinc-700 cursor-pointer"
+                  className="rounded-sm border border-[#323a47] bg-[#191e26] px-2 py-0.5 font-display text-[10px] font-bold uppercase tracking-wider text-[#e6e2d8] hover:border-amber-500/50 cursor-pointer"
                 >
                   Control
                 </button>
@@ -309,13 +325,13 @@ export function TowerLane({
               >
                 {tower.hp}
               </span>
-              <span className="text-zinc-500">/{tower.maxHp}</span>
+              <span className="text-slate-500">/{tower.maxHp}</span>
             </div>
           </div>
         </div>
 
         {/* Dynamic Layered Fortification Visual */}
-        <div className="mt-2">
+        <div className="mt-1.5">
           <TowerVisual
             tower={tower}
             phase={phase}
@@ -324,30 +340,33 @@ export function TowerLane({
           />
         </div>
 
-        {/* HP Bar */}
-        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-zinc-950 border border-zinc-800">
+        {/* Sharp Tactical HP Bar */}
+        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-none bg-[#0b0d10] border border-[#262c36]">
           <div
             className={`h-full transition-all duration-300 ${hpBarColor}`}
             style={{ width: `${hpPercent}%` }}
           />
         </div>
 
-        {/* Defenses, Traps, Upgrades & Night Hardware */}
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+        {/* Defenses, Traps, & 3 Tower Upgrade Slots */}
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5">
+          <div className="flex flex-wrap items-center gap-1">
             <div
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+              className={`inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[10px] font-semibold ${
                 tower.barricadeHp > 0
-                  ? 'bg-amber-500/15 border-amber-500/35 text-amber-200'
-                  : 'bg-zinc-950/70 border-zinc-800 text-zinc-500'
+                  ? 'bg-amber-600/20 border-amber-500/45 text-amber-200'
+                  : 'bg-[#0b0d10]/80 border-[#262c36] text-slate-500'
               }`}
+              title="Active Barricade Shield"
             >
               <Shield className="h-3 w-3 text-amber-400" />
-              <span className="font-mono-num">{tower.barricadeHp}</span>
+              <span className="font-mono-num font-bold">
+                {tower.barricadeHp}
+              </span>
             </div>
 
             {tower.damagePrevention > 0 && (
-              <div className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 border border-emerald-500/35 px-2 py-0.5 text-[11px] font-semibold text-emerald-200">
+              <div className="inline-flex items-center gap-1 rounded-sm bg-emerald-950/50 border border-emerald-500/40 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-emerald-200">
                 <Sparkles className="h-3 w-3 text-emerald-400" />
                 <span>-{tower.damagePrevention} DMG</span>
               </div>
@@ -356,7 +375,7 @@ export function TowerLane({
             {tower.permanentDefenses.map((def) => (
               <div
                 key={def.instanceId}
-                className="inline-flex items-center gap-1 rounded-md bg-cyan-500/15 border border-cyan-500/35 px-2 py-0.5 text-[11px] font-semibold text-cyan-200"
+                className="inline-flex items-center gap-1 rounded-sm bg-cyan-950/45 border border-cyan-500/40 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-200"
                 title={CARDS[def.cardDefId].description}
               >
                 <Crosshair className="h-3 w-3 text-cyan-400" />
@@ -367,7 +386,7 @@ export function TowerLane({
             {tower.placedTraps.map((trap) => (
               <div
                 key={trap.instanceId}
-                className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 text-[11px] font-semibold text-amber-200"
+                className="inline-flex items-center gap-1 rounded-sm bg-amber-950/35 border border-amber-500/35 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200"
                 title={CARDS[trap.cardDefId].description}
               >
                 <Zap className="h-3 w-3 text-amber-400" />
@@ -379,13 +398,13 @@ export function TowerLane({
             ))}
 
             {tower.pendingDuskRunners > 0 && (
-              <div className="inline-flex items-center gap-1 rounded-md bg-rose-500/15 border border-rose-500/35 px-2 py-0.5 text-[11px] font-semibold text-rose-300">
+              <div className="inline-flex items-center gap-1 rounded-sm bg-rose-950/50 border border-rose-500/45 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-rose-300">
                 <Skull className="h-3 w-3" />+{tower.pendingDuskRunners} Runner
               </div>
             )}
 
             {isMultiTower && towerOwner.scavengeZone.length > 0 && (
-              <div className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+              <div className="inline-flex items-center gap-1 rounded-sm bg-emerald-950/40 border border-emerald-500/35 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
                 <UserCheck className="h-3 w-3" />
                 {towerOwner.scavengeZone.length} in Town
               </div>
@@ -405,23 +424,23 @@ export function TowerLane({
                       ? `${upgrade.name}: ${upgrade.description}`
                       : 'Empty Tower Upgrade Slot'
                   }
-                  className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                  className={`rounded-sm border px-1.5 py-0.5 font-mono-num text-[9px] font-bold uppercase tracking-wider ${
                     upgrade
-                      ? 'bg-cyan-500/15 border-cyan-500/35 text-cyan-200'
-                      : 'bg-zinc-950/60 border-dashed border-zinc-800 text-zinc-600'
+                      ? 'bg-cyan-950/45 border-cyan-500/45 text-cyan-200'
+                      : 'bg-[#0b0d10]/70 border-dashed border-[#2a313d] text-slate-600'
                   }`}
                 >
-                  {upgrade ? upgrade.name : `Slot ${slotIdx + 1}`}
+                  {upgrade ? upgrade.name : `SLOT ${slotIdx + 1}`}
                 </span>
               );
             })}
           </div>
         </div>
 
-        {/* Tower Heal Action Banner (Cross-lane Field Medic / Emergency Medkit) */}
+        {/* Tower Heal Action Banner */}
         {isTowerValidForHeal && pendingAction?.type === 'TARGET_TOWER' && (
-          <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-emerald-500/50 bg-emerald-500/15 px-3 py-2">
-            <span className="text-xs font-semibold text-emerald-200">
+          <div className="mt-1.5 flex items-center justify-between gap-2 rounded-sm border border-emerald-500/55 bg-emerald-950/40 px-2.5 py-1.5">
+            <span className="text-[11px] font-semibold text-emerald-200">
               {pendingAction.cardName}: Heal {towerOwner.name}&apos;s Tower (+
               {pendingAction.healAmount} HP)
             </span>
@@ -429,17 +448,17 @@ export function TowerLane({
               type="button"
               id={`heal-tower-${towerOwner.id}`}
               onClick={() => onSelectTowerHeal(towerOwner.id)}
-              className="rounded-md bg-emerald-500 px-3 py-1 text-xs font-bold text-zinc-950 hover:bg-emerald-400 cursor-pointer"
+              className="rounded-sm bg-emerald-500 px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-emerald-400 cursor-pointer"
             >
               Heal Tower
             </button>
           </div>
         )}
 
-        {/* Lane AOE Action Banner (Flare Launcher / Sniper Nest Flamethrower) */}
+        {/* Lane AOE Action Banner */}
         {isLaneValidForAoe && pendingAction?.type === 'TARGET_LANE_AOE' && (
-          <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-rose-500/50 bg-rose-500/15 px-3 py-2">
-            <span className="text-xs font-semibold text-rose-200">
+          <div className="mt-1.5 flex items-center justify-between gap-2 rounded-sm border border-rose-500/55 bg-rose-950/40 px-2.5 py-1.5">
+            <span className="text-[11px] font-semibold text-rose-200">
               {pendingAction.cardName} ({pendingAction.damagePreview}) on{' '}
               {towerOwner.name}&apos;s lane
             </span>
@@ -447,24 +466,24 @@ export function TowerLane({
               type="button"
               id={`aoe-lane-${towerOwner.id}`}
               onClick={() => onSelectLaneAoe(towerOwner.id)}
-              className="rounded-md bg-rose-600 px-3 py-1 text-xs font-bold text-white hover:bg-rose-500 cursor-pointer"
+              className="rounded-sm bg-rose-700 px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-white hover:bg-rose-600 cursor-pointer"
             >
               Fire Here
             </button>
           </div>
         )}
 
-        {/* Active Night Hardware Buttons (Searchlights for active owner, Flare Launcher in Solo) */}
+        {/* Active Night Hardware Buttons */}
         {phase === 'NIGHT' && (canUseSearchlights || canUseFlareLauncher) && (
-          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {canUseSearchlights && (
               <button
                 type="button"
                 onClick={() => onStartSearchlights(towerOwner.id)}
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-display text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
                   pendingAction?.type === 'SEARCHLIGHTS'
                     ? 'bg-cyan-500 text-zinc-950 border-cyan-400'
-                    : 'bg-cyan-500/15 border-cyan-500/40 text-cyan-200 hover:bg-cyan-500/25'
+                    : 'bg-cyan-950/45 border-cyan-500/45 text-cyan-200 hover:bg-cyan-900/50'
                 }`}
               >
                 <Sun className="h-3 w-3" />
@@ -476,7 +495,7 @@ export function TowerLane({
               <button
                 type="button"
                 onClick={onStartFlareLauncher}
-                className="inline-flex items-center gap-1 rounded-md border border-rose-500/45 bg-rose-500/20 px-2 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/30 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-sm border border-rose-500/50 bg-rose-700/25 px-2 py-0.5 font-display text-[10px] font-bold uppercase tracking-wider text-rose-200 hover:bg-rose-700/40 cursor-pointer"
               >
                 <Flame className="h-3 w-3" />
                 Flare Launcher (2 DMG All)
@@ -486,26 +505,29 @@ export function TowerLane({
         )}
       </div>
 
-      {/* Zombie Lane */}
-      <div className="rounded-lg border border-zinc-800/90 bg-zinc-950/60 p-2.5">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+      {/* Zombie Lane — Spotlight Target: "lane" */}
+      <div
+        data-tour={isTourTarget ? 'lane' : undefined}
+        className="flex flex-1 min-h-0 flex-col rounded-sm border border-[#262c36] bg-[#0b0d10]/85 p-2"
+      >
+        <div className="mb-1.5 shrink-0 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <Skull
               className={`h-3.5 w-3.5 ${
-                tower.lane.length > 0 ? 'text-rose-400' : 'text-zinc-600'
+                tower.lane.length > 0 ? 'text-rose-500' : 'text-slate-600'
               }`}
             />
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
-              Lane
+            <span className="font-display text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
+              Zombie Lane
             </span>
-            <span className="font-mono-num rounded bg-zinc-900 border border-zinc-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">
+            <span className="font-mono-num rounded-sm bg-[#13161b] border border-[#262c36] px-1.5 py-0.5 text-[10px] font-bold text-slate-300">
               {tower.lane.length}
             </span>
           </div>
 
           {!isMultiTower && isTargetingZombie && (
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded bg-rose-500/20 border border-rose-500/40 px-2 py-0.5 text-[11px] font-semibold text-rose-200">
+            <div className="flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-sm bg-rose-700/25 border border-rose-500/50 px-2 py-0.5 text-[10px] font-bold text-rose-200">
                 <Crosshair className="h-3 w-3" />
                 {pendingAction.type === 'SEARCHLIGHTS'
                   ? 'Select zombie to strip'
@@ -514,7 +536,7 @@ export function TowerLane({
               <button
                 type="button"
                 onClick={onCancelPending}
-                className="rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] font-semibold text-zinc-200 hover:bg-zinc-700 cursor-pointer"
+                className="rounded-sm border border-[#323a47] bg-[#191e26] px-2 py-0.5 text-[10px] font-bold uppercase text-[#e6e2d8] hover:border-amber-500/50 cursor-pointer"
               >
                 Cancel
               </button>
@@ -523,11 +545,13 @@ export function TowerLane({
         </div>
 
         {tower.lane.length === 0 ? (
-          <div className="flex items-center justify-center rounded-md border border-dashed border-zinc-800/80 py-5 text-center text-xs text-zinc-500">
-            {phase === 'DAY' ? 'Perimeter Clear' : 'Lane Eliminated'}
+          <div className="flex flex-1 min-h-[76px] items-center justify-center rounded-sm border border-dashed border-[#262c36] bg-[#0e1116]/60 text-center font-display text-xs font-bold uppercase tracking-widest text-slate-500">
+            {phase === 'DAY'
+              ? 'Perimeter Clear — Horde Spawns at Dusk'
+              : 'Lane Eliminated'}
           </div>
         ) : (
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div className="flex flex-1 min-h-0 items-stretch gap-2 overflow-x-auto pb-0.5">
             {tower.lane.map((zombie, index) => {
               const def = ZOMBIES[zombie.defId];
               const isApex = def.tier === 'APEX';
@@ -554,62 +578,62 @@ export function TowerLane({
                   disabled={!clickable}
                   onClick={() => clickable && onSelectZombie(towerOwner.id, zombie)}
                   className={`group relative flex ${
-                    isMultiTower ? 'w-44' : 'w-52'
-                  } shrink-0 flex-col justify-between rounded-lg border p-2.5 text-left transition-all ${
+                    isMultiTower ? 'w-44' : 'w-48'
+                  } shrink-0 flex-col justify-between rounded-sm border p-2 text-left transition-all ${
                     clickable
                       ? isBehemothGlobal
-                        ? 'border-cyan-400 bg-cyan-950/30 hover:bg-cyan-950/50 cursor-pointer'
-                        : 'border-rose-500/80 bg-zinc-900 hover:bg-rose-950/40 hover:-translate-y-0.5 cursor-pointer'
+                        ? 'border-cyan-400 bg-cyan-950/35 hover:bg-cyan-950/55 cursor-pointer'
+                        : 'border-rose-500 bg-[#18141a] hover:bg-rose-950/45 hover:-translate-y-0.5 cursor-pointer'
                       : isApex
-                        ? 'border-rose-500/50 bg-zinc-900/95 cursor-default'
-                        : 'border-zinc-800 bg-zinc-900/70 cursor-default'
+                        ? 'border-rose-600/60 bg-[#171216] cursor-default'
+                        : 'border-[#2a313d] bg-[#13161b] cursor-default'
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-1">
                       <span
-                        className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
+                        className={`rounded-sm px-1.5 py-0.5 font-mono-num text-[9px] font-bold uppercase tracking-wider ${
                           isApex
-                            ? 'bg-rose-600/30 text-rose-200 border border-rose-500/50'
+                            ? 'bg-rose-700/35 text-rose-200 border border-rose-500/50'
                             : def.tier === 3
-                              ? 'bg-rose-500/15 text-rose-300'
+                              ? 'bg-rose-600/20 text-rose-300'
                               : def.tier === 2
-                                ? 'bg-amber-500/15 text-amber-300'
-                                : 'bg-zinc-800 text-slate-300'
+                                ? 'bg-amber-600/20 text-amber-300'
+                                : 'bg-[#1f252f] text-slate-300'
                         }`}
                       >
                         {isApex ? 'APEX' : `T${def.tier}`}
                       </span>
                       {index === 0 && (
-                        <span className="text-[9px] font-semibold uppercase tracking-wider text-cyan-400">
+                        <span className="font-display text-[9px] font-bold uppercase tracking-widest text-cyan-400">
                           Lead
                         </span>
                       )}
                     </div>
 
-                    <h3 className="mt-1 text-xs font-bold text-zinc-100 truncate">
+                    <h3 className="mt-1 font-display text-sm font-extrabold uppercase tracking-wide text-[#e6e2d8] truncate">
                       {def.name}
                     </h3>
 
-                    <div className="mt-1.5 flex items-center gap-1.5 font-mono-num text-[11px] font-bold">
-                      <span className="rounded bg-zinc-950 border border-zinc-800 px-1.5 py-0.5 text-emerald-300">
+                    <div className="mt-1 flex items-center gap-1 font-mono-num text-[10px] font-bold">
+                      <span className="rounded-sm bg-[#0b0d10] border border-[#262c36] px-1.5 py-0.5 text-emerald-300">
                         HP {zombie.currentHp}/{zombie.maxHp}
                       </span>
-                      <span className="rounded bg-zinc-950 border border-zinc-800 px-1.5 py-0.5 text-rose-300">
+                      <span className="rounded-sm bg-[#0b0d10] border border-[#262c36] px-1.5 py-0.5 text-rose-300">
                         DMG {effectiveDmg}
                         {def.attackCount > 1 ? `×${def.attackCount}` : ''}
                       </span>
                     </div>
 
-                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
+                    <div className="mt-1 h-1 w-full overflow-hidden bg-[#0b0d10]">
                       <div
-                        className="h-full bg-rose-500 transition-all duration-200"
+                        className="h-full bg-rose-600 transition-all duration-200"
                         style={{ width: `${zHpPct}%` }}
                       />
                     </div>
 
                     {def.keywords.length > 0 && (
-                      <div className="mt-1.5 flex flex-wrap gap-1">
+                      <div className="mt-1 flex flex-wrap gap-1">
                         {def.keywords.map((kw) => {
                           const isStripped =
                             (kw === 'ARMOR' && zombie.armorStripped) ||
@@ -623,7 +647,7 @@ export function TowerLane({
                             <span
                               key={kw}
                               title={badge.tooltip}
-                              className={`rounded px-1 py-0.5 text-[9px] font-bold uppercase ${badge.className}`}
+                              className={`rounded-sm px-1 py-0.5 text-[9px] font-bold uppercase ${badge.className}`}
                             >
                               {badge.label}
                             </span>
@@ -633,9 +657,9 @@ export function TowerLane({
                     )}
                   </div>
 
-                  <div className="mt-2 pt-1.5 border-t border-zinc-800/80">
+                  <div className="mt-1.5 pt-1 border-t border-[#262c36]">
                     {clickable ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-300">
+                      <span className="inline-flex items-center gap-1 font-display text-[11px] font-extrabold uppercase tracking-wider text-rose-300">
                         {isBehemothGlobal ? (
                           <RadioTower className="h-3 w-3 text-cyan-300" />
                         ) : (
@@ -648,7 +672,7 @@ export function TowerLane({
                             : 'Attack'}
                       </span>
                     ) : (
-                      <p className="text-[10px] leading-snug text-slate-400 line-clamp-2">
+                      <p className="text-[10px] leading-tight text-slate-400 line-clamp-2">
                         {def.description}
                       </p>
                     )}

@@ -1,11 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Coins,
   Crosshair,
   Flame,
   Heart,
-  Lightbulb,
   Shield,
   ShoppingBag,
   Trash2,
@@ -21,29 +20,23 @@ import {
   getEffectiveTowerOwner,
   isAdjacentTargetingBlocked,
 } from '../engine/utils';
+import { BOARD_TOUR_STORAGE_KEY, BoardTour } from './BoardTour';
 import { CombatLogDrawer } from './CombatLogDrawer';
-import { CompoundVisual } from './CompoundVisual';
 import { DawnModal } from './DawnModal';
 import { DuskSurgeModal } from './DuskSurgeModal';
 import { EndScreen } from './EndScreen';
 import { MarketDrawer } from './MarketDrawer';
-import {
-  ONBOARDING_STORAGE_KEY,
-  OnboardingModal,
-} from './OnboardingModal';
 import { PlayerHand } from './PlayerHand';
 import { RulesModal } from './RulesModal';
-import { TopBar } from './TopBar';
+import { TopBar, type HudDrawerTab } from './TopBar';
 import { TowerLane } from './TowerLane';
 import { TownZone } from './TownZone';
 import { UpgradeDrawer } from './UpgradeDrawer';
 import type { PendingUiAction } from './uiTypes';
 
-type DrawerTab = 'MARKET' | 'UPGRADES';
-
-function shouldShowOnboardingOnMount(): boolean {
+function shouldAutoStartTour(): boolean {
   try {
-    return window.localStorage.getItem(ONBOARDING_STORAGE_KEY) !== 'true';
+    return window.localStorage.getItem(BOARD_TOUR_STORAGE_KEY) !== 'true';
   } catch {
     return false;
   }
@@ -61,31 +54,47 @@ export function BoardLayout() {
   const useSearchlights = useGameStore((s) => s.useSearchlights);
   const useFlareLauncher = useGameStore((s) => s.useFlareLauncher);
 
-  const [drawerTab, setDrawerTab] = useState<DrawerTab>('MARKET');
-  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
+  const [activeDrawer, setActiveDrawer] = useState<HudDrawerTab | null>(null);
   const [logOpen, setLogOpen] = useState<boolean>(false);
   const [manualOpen, setManualOpen] = useState<boolean>(false);
-  const [onboardingOpen, setOnboardingOpen] = useState<boolean>(() =>
-    shouldShowOnboardingOnMount(),
+  const [tourOpen, setTourOpen] = useState<boolean>(
+    () => round === 1 && phase === 'DAY' && shouldAutoStartTour(),
   );
-  const [day1TipDismissed, setDay1TipDismissed] = useState<boolean>(false);
-  const [night1TipDismissed, setNight1TipDismissed] = useState<boolean>(false);
   const [pendingAction, setPendingAction] = useState<PendingUiAction>(null);
+
+  // Close anchored HUD drawer on Escape
+  useEffect(() => {
+    if (!activeDrawer) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveDrawer(null);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [activeDrawer]);
 
   const player = players[activePlayerIndex] ?? players[0];
   if (!player) return null;
 
-  const handleCloseOnboarding = (dontShowAgain: boolean) => {
-    setOnboardingOpen(false);
+  const handleFinishTour = () => {
+    setTourOpen(false);
     try {
-      if (dontShowAgain) {
-        window.localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
-      } else {
-        window.localStorage.removeItem(ONBOARDING_STORAGE_KEY);
-      }
+      window.localStorage.setItem(BOARD_TOUR_STORAGE_KEY, 'true');
     } catch {
-      // Ignore storage access errors in restricted environments
+      // Ignore storage errors in restricted environments
     }
+  };
+
+  const handleOpenTour = () => {
+    setActiveDrawer(null);
+    setManualOpen(false);
+    setPendingAction(null);
+    setTourOpen(true);
+  };
+
+  const handleToggleDrawer = (tab: HudDrawerTab) => {
+    setActiveDrawer((prev) => (prev === tab ? null : tab));
   };
 
   const isMultiTower = players.length > 1;
@@ -193,82 +202,36 @@ export function BoardLayout() {
   const mechanicTraps = effectiveOrigin?.tower.placedTraps ?? [];
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-950 text-zinc-100">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#0b0d10] text-[#e6e2d8]">
+      {/* Single Compact Tactical HUD Strip */}
       <TopBar
+        activeDrawer={activeDrawer}
+        onToggleDrawer={handleToggleDrawer}
         logOpen={logOpen}
         onToggleLog={() => setLogOpen((prev) => !prev)}
-        onOpenManual={() => setManualOpen(true)}
-        onClearPendingAction={() => setPendingAction(null)}
+        onOpenManual={() => {
+          setActiveDrawer(null);
+          setManualOpen(true);
+        }}
+        onOpenTour={handleOpenTour}
+        onClearPendingAction={() => {
+          setPendingAction(null);
+          setActiveDrawer(null);
+        }}
       />
 
-      {/* Main Tactical Playfield */}
-      <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-3 px-4 py-3">
-        {/* Contextual Day 1 & Night 1 Helper Banners (Dismissible) */}
-        {!onboardingOpen &&
-          round === 1 &&
-          phase === 'DAY' &&
-          !day1TipDismissed && (
-            <div
-              id="day1-helper-banner"
-              className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-950/20 px-3.5 py-2 text-xs text-amber-100"
-            >
-              <div className="flex items-center gap-2">
-                <Lightbulb className="h-4 w-4 shrink-0 text-amber-400" />
-                <span>
-                  <strong className="text-amber-300">Day 1 Tip:</strong>{' '}
-                  {player.scavengeZone.length === 0
-                    ? 'Click a Survivor in your hand to send them scavenging (or arm them with a Weapon), then click End Day → Face Dusk.'
-                    : 'Scavenger deployed! Send a second Survivor for a Paired Check, place any Day defenses, or click End Day → Face Dusk.'}
-                </span>
-              </div>
-              <button
-                type="button"
-                aria-label="Dismiss Day 1 tip"
-                onClick={() => setDay1TipDismissed(true)}
-                className="rounded p-1 text-amber-300/70 hover:bg-amber-500/20 hover:text-amber-200 cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          )}
-
-        {!onboardingOpen &&
-          round === 1 &&
-          phase === 'NIGHT' &&
-          !night1TipDismissed && (
-            <div
-              id="night1-helper-banner"
-              className="flex items-center justify-between gap-3 rounded-xl border border-rose-500/35 bg-rose-950/20 px-3.5 py-2 text-xs text-rose-100"
-            >
-              <div className="flex items-center gap-2">
-                <Lightbulb className="h-4 w-4 shrink-0 text-rose-400" />
-                <span>
-                  <strong className="text-rose-300">Night 1 Tip:</strong> Click
-                  a highlighted Weapon in your hand, then click a zombie in your
-                  lane to strike. When done, click{' '}
-                  <strong className="text-zinc-100">Resolve Horde Strike</strong>.
-                </span>
-              </div>
-              <button
-                type="button"
-                aria-label="Dismiss Night 1 tip"
-                onClick={() => setNight1TipDismissed(true)}
-                className="rounded p-1 text-rose-300/70 hover:bg-rose-500/20 hover:text-rose-200 cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          )}
+      {/* Main Single-Viewport Tactical Playfield */}
+      <main className="mx-auto flex w-full max-w-[1680px] flex-1 min-h-0 flex-col gap-2 px-3 py-2 overflow-hidden">
         {/* Active-Player Switcher Bar (Co-op 2-4P) */}
         {isMultiTower && (
           <section
             aria-label="Active Defender Switcher"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-900/90 px-3 py-2"
+            className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[#262c36] bg-[#13161b]/95 px-2.5 py-1.5"
           >
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 pr-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 font-display text-[11px] font-bold uppercase tracking-wider text-slate-400 pr-1">
                 <Users className="h-3.5 w-3.5 text-cyan-400" />
-                Active Defender:
+                Defender:
               </span>
 
               {players.map((p, idx) => {
@@ -282,34 +245,36 @@ export function BoardLayout() {
                     type="button"
                     id={`switch-player-${idx + 1}`}
                     onClick={() => handleSwitchPlayer(idx)}
-                    className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-xs font-semibold transition-all cursor-pointer ${
                       isSelected
-                        ? 'border-amber-400 bg-amber-500/15 text-amber-100 shadow-sm'
-                        : 'border-zinc-800 bg-zinc-950/75 text-slate-300 hover:border-zinc-700 hover:text-zinc-100'
+                        ? 'border-amber-500 bg-amber-600/20 text-amber-100'
+                        : 'border-[#262c36] bg-[#0b0d10]/80 text-slate-300 hover:border-[#3c4554] hover:text-[#e6e2d8]'
                     }`}
                   >
                     <span
-                      className={`font-mono-num rounded px-1 py-0.5 text-[10px] font-bold ${
+                      className={`font-mono-num rounded-sm px-1 py-0.5 text-[9px] font-bold ${
                         isSelected
-                          ? 'bg-amber-400 text-zinc-950'
-                          : 'bg-zinc-800 text-slate-400'
+                          ? 'bg-amber-500 text-zinc-950'
+                          : 'bg-[#1c2129] text-slate-400'
                       }`}
                     >
                       T{idx + 1}
                     </span>
-                    <span>{p.name}</span>
+                    <span className="font-display font-bold uppercase tracking-wide">
+                      {p.name}
+                    </span>
                     {p.tower.fallen ? (
-                      <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-rose-300">
+                      <span className="rounded-sm bg-rose-700/25 px-1 py-0.5 text-[9px] font-bold uppercase text-rose-300">
                         EVAC{hostName ? ` → ${hostName}` : ''}
                       </span>
                     ) : (
-                      <span className="font-mono-num inline-flex items-center gap-0.5 text-[11px] text-emerald-300">
-                        <Heart className="h-3 w-3" />
+                      <span className="font-mono-num inline-flex items-center gap-0.5 text-[10px] text-emerald-300">
+                        <Heart className="h-2.5 w-2.5" />
                         {p.tower.hp}
                       </span>
                     )}
-                    <span className="font-mono-num inline-flex items-center gap-0.5 text-[11px] text-amber-300">
-                      <Coins className="h-3 w-3" />
+                    <span className="font-mono-num inline-flex items-center gap-0.5 text-[10px] text-amber-300">
+                      <Coins className="h-2.5 w-2.5" />
                       {p.scrap}
                     </span>
                     <span className="font-mono-num text-[10px] text-slate-400">
@@ -325,15 +290,15 @@ export function BoardLayout() {
                 type="button"
                 id="team-flare-launcher-btn"
                 onClick={handleStartFlareLauncher}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
                   pendingAction?.type === 'TARGET_LANE_AOE' &&
                   pendingAction.source === 'FLARE_LAUNCHER'
-                    ? 'border-rose-400 bg-rose-600 text-white'
-                    : 'border-rose-500/45 bg-rose-500/20 text-rose-200 hover:bg-rose-500/30'
+                    ? 'border-rose-400 bg-rose-700 text-white'
+                    : 'border-rose-500/50 bg-rose-700/20 text-rose-200 hover:bg-rose-700/35'
                 }`}
               >
                 <Flame className="h-3.5 w-3.5" />
-                <span>Team Flare Launcher (2 DMG All in 1 Lane)</span>
+                <span>Team Flare (2 DMG All in 1 Lane)</span>
               </button>
             )}
           </section>
@@ -346,10 +311,10 @@ export function BoardLayout() {
             pendingAction?.type === 'SEARCHLIGHTS' ||
             pendingAction?.type === 'TARGET_LANE_AOE' ||
             pendingAction?.type === 'TARGET_TOWER')) ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-900/90 px-3.5 py-2">
-            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[#2c3340] bg-[#13161b] px-3 py-1.5">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
               {howlerActive && isMultiTower && phase === 'NIGHT' && (
-                <span className="inline-flex items-center gap-1.5 rounded-md bg-rose-600/25 border border-rose-500/50 px-2.5 py-1 font-bold text-rose-200">
+                <span className="inline-flex items-center gap-1.5 rounded-sm bg-rose-700/25 border border-rose-500/55 px-2 py-0.5 font-bold text-rose-200">
                   <AlertTriangle className="h-3.5 w-3.5" />
                   The Howler is Alive — Adjacent-lane targeting is LOCKED!
                 </span>
@@ -395,7 +360,7 @@ export function BoardLayout() {
               <button
                 type="button"
                 onClick={() => setPendingAction(null)}
-                className="rounded-md border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-xs font-semibold text-zinc-200 hover:bg-zinc-700 cursor-pointer"
+                className="rounded-sm border border-[#323a47] bg-[#191e26] px-2.5 py-0.5 text-[11px] font-bold uppercase text-[#e6e2d8] hover:border-amber-500/50 cursor-pointer"
               >
                 Cancel
               </button>
@@ -403,103 +368,20 @@ export function BoardLayout() {
           </div>
         ) : null}
 
-        {/* Market & Upgrades Tabbed Drawer (Always accessible right below TopBar/Switcher) */}
-        <section className="rounded-xl border border-zinc-800 bg-zinc-900/85 shadow-lg overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-zinc-950/60 px-3 py-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                id="tab-market-btn"
-                onClick={() => {
-                  if (drawerOpen && drawerTab === 'MARKET') {
-                    setDrawerOpen(false);
-                  } else {
-                    setDrawerTab('MARKET');
-                    setDrawerOpen(true);
-                  }
-                }}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-                  drawerOpen && drawerTab === 'MARKET'
-                    ? 'bg-amber-500/20 border border-amber-500/45 text-amber-200'
-                    : 'bg-zinc-900 border border-zinc-800 text-slate-300 hover:border-amber-500/35 hover:text-amber-200'
-                }`}
-              >
-                <ShoppingBag className="h-3.5 w-3.5 text-amber-400" />
-                <span>Day Market</span>
-              </button>
-
-              <button
-                type="button"
-                id="tab-upgrades-btn"
-                onClick={() => {
-                  if (drawerOpen && drawerTab === 'UPGRADES') {
-                    setDrawerOpen(false);
-                  } else {
-                    setDrawerTab('UPGRADES');
-                    setDrawerOpen(true);
-                  }
-                }}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-                  drawerOpen && drawerTab === 'UPGRADES'
-                    ? 'bg-cyan-500/20 border border-cyan-500/45 text-cyan-200'
-                    : 'bg-zinc-900 border border-zinc-800 text-slate-300 hover:border-cyan-500/35 hover:text-cyan-200'
-                }`}
-              >
-                <Wrench className="h-3.5 w-3.5 text-cyan-400" />
-                <span>
-                  Tower &amp; Compound Upgrades
-                  {isMultiTower && compound.sharedScrapPool > 0
-                    ? ` (Pool: ${compound.sharedScrapPool})`
-                    : ''}
-                </span>
-              </button>
-
-              {phase !== 'DAY' ? (
-                <span className="text-[11px] font-medium text-slate-500 ml-1">
-                  (Purchasing locked during {phase})
-                </span>
-              ) : (
-                !drawerOpen && (
-                  <span className="text-[11px] text-slate-400 ml-1">
-                    Open Day Market or Upgrades to spend Scrap
-                    {isMultiTower ? ' & contribute to Compound Pool' : ''}
-                  </span>
-                )
-              )}
-            </div>
-
-            {drawerOpen && (
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-slate-400 hover:text-zinc-200 cursor-pointer"
-              >
-                <X className="h-3 w-3" />
-                Close
-              </button>
-            )}
-          </div>
-
-          {drawerOpen && (
-            <div className="border-t border-zinc-800 p-4">
-              {drawerTab === 'MARKET' ? (
-                <MarketDrawer player={player} />
-              ) : (
-                <UpgradeDrawer player={player} />
-              )}
-            </div>
-          )}
-        </section>
-
-        {/* Shared Compound Skyline Strip */}
-        <CompoundVisual />
-
-        {/* Main Play Row: Left/Center Multi-Tower Grid + Right Active Player's Town Scavenge Zone */}
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-          <div className={isMultiTower ? 'xl:col-span-9' : 'xl:col-span-8'}>
+        {/* Main Battlefield Grid: Left/Center Tower(s) + Right Town Scavenge Zone */}
+        <div className="grid flex-1 min-h-0 grid-cols-1 gap-3 lg:grid-cols-12 overflow-hidden">
+          <div
+            className={`${
+              isMultiTower
+                ? 'lg:col-span-9 h-full min-h-0 overflow-y-auto pr-0.5'
+                : 'lg:col-span-8 h-full min-h-0'
+            }`}
+          >
             <div
-              className={`grid gap-3 ${
-                isMultiTower ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'
+              className={`grid gap-2.5 ${
+                isMultiTower
+                  ? 'grid-cols-1 md:grid-cols-2'
+                  : 'h-full min-h-0 grid-cols-1'
               }`}
             >
               {players.map((towerOwner) => (
@@ -508,6 +390,7 @@ export function BoardLayout() {
                   towerOwner={towerOwner}
                   activePlayer={player}
                   isMultiTower={isMultiTower}
+                  isTourTarget={towerOwner.id === player.id}
                   pendingAction={pendingAction}
                   onStartSearchlights={() =>
                     setPendingAction((prev) =>
@@ -527,18 +410,97 @@ export function BoardLayout() {
             </div>
           </div>
 
-          <div className={isMultiTower ? 'xl:col-span-3' : 'xl:col-span-4'}>
+          <div
+            className={`${
+              isMultiTower ? 'lg:col-span-3' : 'lg:col-span-4'
+            } h-full min-h-0`}
+          >
             <TownZone player={player} />
           </div>
         </div>
       </main>
 
-      {/* Bottom Dock: Active Player's Hand */}
+      {/* Bottom Dock: Active Player's Fanned Hand */}
       <PlayerHand
         player={player}
         pendingAction={pendingAction}
         onSetPendingAction={setPendingAction}
       />
+
+      {/* Anchored Tactical Overlay Drawer for Market & Upgrades (Zero Board Scroll) */}
+      {activeDrawer && (
+        <div
+          className="fixed inset-0 top-12 z-40 bg-black/65 backdrop-blur-[2px] flex justify-center items-start p-3"
+          onClick={() => setActiveDrawer(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={
+              activeDrawer === 'MARKET'
+                ? 'Day Market Trade Row'
+                : 'Tower & Compound Upgrades'
+            }
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[1440px] max-h-[calc(100vh-72px)] flex flex-col rounded-sm border border-[#323a47] bg-[#13161b]/98 shadow-2xl tactical-corners overflow-hidden"
+          >
+            {/* Overlay Drawer Header */}
+            <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-[#262c36] bg-[#0b0d10] px-4 py-2.5">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveDrawer('MARKET')}
+                  className={`inline-flex items-center gap-1.5 rounded-sm border px-3 py-1 font-display text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer ${
+                    activeDrawer === 'MARKET'
+                      ? 'border-amber-500 bg-amber-600/20 text-amber-200'
+                      : 'border-[#262c36] bg-[#13161b] text-slate-400 hover:text-[#e6e2d8]'
+                  }`}
+                >
+                  <ShoppingBag className="h-3.5 w-3.5 text-amber-400" />
+                  Day Market
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveDrawer('UPGRADES')}
+                  className={`inline-flex items-center gap-1.5 rounded-sm border px-3 py-1 font-display text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer ${
+                    activeDrawer === 'UPGRADES'
+                      ? 'border-cyan-500 bg-cyan-600/20 text-cyan-200'
+                      : 'border-[#262c36] bg-[#13161b] text-slate-400 hover:text-[#e6e2d8]'
+                  }`}
+                >
+                  <Wrench className="h-3.5 w-3.5 text-cyan-400" />
+                  Tower &amp; Compound Upgrades
+                </button>
+
+                {phase !== 'DAY' && (
+                  <span className="ml-1 font-mono-num text-[11px] font-semibold uppercase text-slate-500">
+                    [Purchasing locked during {phase}]
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                id="close-hud-drawer-btn"
+                onClick={() => setActiveDrawer(null)}
+                className="inline-flex items-center gap-1 rounded-sm border border-[#323a47] bg-[#191e26] px-2.5 py-1 font-display text-xs font-bold uppercase tracking-wider text-slate-300 hover:border-amber-500/50 hover:text-[#e6e2d8] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+                Close
+              </button>
+            </div>
+
+            <div className="flex-1 min-h-0 overflow-y-auto p-4">
+              {activeDrawer === 'MARKET' ? (
+                <MarketDrawer player={player} />
+              ) : (
+                <UpgradeDrawer player={player} />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Slide-Over Combat Log Drawer */}
       <CombatLogDrawer open={logOpen} onClose={() => setLogOpen(false)} />
@@ -549,20 +511,20 @@ export function BoardLayout() {
           role="dialog"
           aria-modal="true"
           aria-label="Salvage Kit — Cull Starter Card"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/85 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-lg rounded-2xl border border-amber-500/40 bg-zinc-900 p-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+          <div className="w-full max-w-lg rounded-sm border border-amber-500/50 bg-[#13161b] p-5 shadow-2xl tactical-corners">
+            <div className="flex items-center justify-between border-b border-[#262c36] pb-3">
               <div className="flex items-center gap-2">
                 <Trash2 className="h-4 w-4 text-amber-400" />
-                <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-100">
+                <h3 className="font-display text-base font-extrabold uppercase tracking-wider text-[#e6e2d8]">
                   Salvage Kit (+2 Scrap)
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setPendingAction(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-zinc-800 hover:text-zinc-100 cursor-pointer"
+                className="rounded-sm p-1 text-slate-400 hover:bg-[#1e242d] hover:text-[#e6e2d8] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -576,7 +538,7 @@ export function BoardLayout() {
 
             <div className="mt-3 max-h-64 overflow-y-auto space-y-1.5 pr-1">
               {salvageableStarters.length === 0 ? (
-                <p className="rounded-lg border border-zinc-800 bg-zinc-950/60 p-4 text-center text-xs text-zinc-500">
+                <p className="rounded-sm border border-[#262c36] bg-[#0b0d10]/70 p-4 text-center text-xs text-slate-500">
                   No starter cards currently in Hand or Resting pile.
                 </p>
               ) : (
@@ -590,17 +552,17 @@ export function BoardLayout() {
                       });
                       setPendingAction(null);
                     }}
-                    className="flex w-full items-center justify-between rounded-lg border border-zinc-800 bg-zinc-950/80 px-3 py-2 text-left hover:border-rose-500/50 hover:bg-rose-950/20 transition-colors cursor-pointer"
+                    className="flex w-full items-center justify-between rounded-sm border border-[#262c36] bg-[#0b0d10]/85 px-3 py-2 text-left hover:border-rose-500/55 hover:bg-rose-950/25 transition-colors cursor-pointer"
                   >
                     <div>
-                      <span className="text-xs font-bold text-zinc-100">
+                      <span className="text-xs font-bold text-[#e6e2d8]">
                         {CARDS[card.defId].name}
                       </span>
-                      <span className="ml-2 rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">
+                      <span className="ml-2 rounded-sm bg-[#1c2129] px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">
                         {location}
                       </span>
                     </div>
-                    <span className="text-[11px] font-bold text-rose-300">
+                    <span className="font-display text-xs font-bold uppercase tracking-wider text-rose-300">
                       Remove (LOST)
                     </span>
                   </button>
@@ -608,11 +570,11 @@ export function BoardLayout() {
               )}
             </div>
 
-            <div className="mt-4 flex justify-end gap-2 border-t border-zinc-800 pt-3">
+            <div className="mt-4 flex justify-end gap-2 border-t border-[#262c36] pt-3">
               <button
                 type="button"
                 onClick={() => setPendingAction(null)}
-                className="rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-700 cursor-pointer"
+                className="rounded-sm border border-[#323a47] bg-[#191e26] px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-[#e6e2d8] hover:border-amber-500/50 cursor-pointer"
               >
                 Cancel
               </button>
@@ -622,7 +584,7 @@ export function BoardLayout() {
                   playDayCard(player.id, pendingAction.cardInstanceId);
                   setPendingAction(null);
                 }}
-                className="rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-zinc-950 hover:bg-amber-400 cursor-pointer"
+                className="rounded-sm bg-amber-600 px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-amber-500 cursor-pointer"
               >
                 Gain +2 Scrap (Skip Cull)
               </button>
@@ -631,26 +593,26 @@ export function BoardLayout() {
         </div>
       )}
 
-      {/* Mechanic Night Boost Modal (Barricade +2 vs Trap +2) */}
+      {/* Mechanic Night Boost Modal */}
       {pendingAction?.type === 'MECHANIC_NIGHT_BOOST' && effectiveOrigin && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Mechanic Night Boost"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/85 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-md rounded-2xl border border-cyan-500/40 bg-zinc-900 p-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+          <div className="w-full max-w-md rounded-sm border border-cyan-500/50 bg-[#13161b] p-5 shadow-2xl tactical-corners">
+            <div className="flex items-center justify-between border-b border-[#262c36] pb-3">
               <div className="flex items-center gap-2">
                 <Wrench className="h-4 w-4 text-cyan-400" />
-                <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-100">
+                <h3 className="font-display text-base font-extrabold uppercase tracking-wider text-[#e6e2d8]">
                   Mechanic — Night Boost (+2)
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setPendingAction(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-zinc-800 hover:text-zinc-100 cursor-pointer"
+                className="rounded-sm p-1 text-slate-400 hover:bg-[#1e242d] hover:text-[#e6e2d8] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -665,7 +627,7 @@ export function BoardLayout() {
                   });
                   setPendingAction(null);
                 }}
-                className="flex w-full items-center justify-between rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-500/25 cursor-pointer"
+                className="flex w-full items-center justify-between rounded-sm border border-amber-500/45 bg-amber-600/15 px-3.5 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-600/25 cursor-pointer"
               >
                 <span className="inline-flex items-center gap-2">
                   <Shield className="h-4 w-4" />
@@ -688,7 +650,7 @@ export function BoardLayout() {
                     });
                     setPendingAction(null);
                   }}
-                  className="flex w-full items-center justify-between rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-3.5 py-2.5 text-xs font-bold text-cyan-200 hover:bg-cyan-500/25 cursor-pointer"
+                  className="flex w-full items-center justify-between rounded-sm border border-cyan-500/45 bg-cyan-600/15 px-3.5 py-2.5 text-xs font-bold text-cyan-200 hover:bg-cyan-600/25 cursor-pointer"
                 >
                   <span className="inline-flex items-center gap-2">
                     <Zap className="h-4 w-4" />
@@ -707,23 +669,20 @@ export function BoardLayout() {
       {/* Dusk Surge & Night 10 Apex Assignment Modal (Co-op) */}
       <DuskSurgeModal />
 
-      {/* Dawn Modal (Scout 2-Card Choice, Military Crate, Dawn Report) */}
+      {/* Dawn Modal */}
       <DawnModal />
 
       {/* Victory / Defeat End Screen */}
       <EndScreen />
 
-      {/* First-Run Onboarding Briefing */}
-      <OnboardingModal
-        open={onboardingOpen}
-        onClose={handleCloseOnboarding}
-      />
+      {/* Interactive 5-Step Spotlight On-Board Tutorial */}
+      <BoardTour open={tourOpen} onFinish={handleFinishTour} />
 
       {/* Always-Available Field Manual */}
       <RulesModal
         open={manualOpen}
         onClose={() => setManualOpen(false)}
-        onReplayOnboarding={() => setOnboardingOpen(true)}
+        onReplayTour={handleOpenTour}
       />
     </div>
   );

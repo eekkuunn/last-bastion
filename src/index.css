@@ -4,35 +4,111 @@
   :root {
     color-scheme: dark;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    --surface-void: #0b0d10;
+    --surface-panel: #13161b;
+    --surface-raised: #191e25;
+    --ink-bone: #e6e2d8;
+    --accent-hazard: #d97706;
+    --accent-crimson: #b91c1c;
   }
 
   body {
-    @apply bg-zinc-950 text-zinc-100 min-h-screen overflow-x-hidden;
+    background-color: var(--surface-void);
+    color: var(--ink-bone);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
   }
 
-  .font-mono-num {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    font-variant-numeric: tabular-nums;
+  /* Subtle tactile film-grain / concrete noise overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 60;
+    opacity: 0.038;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
+
+  /* Atmospheric radial dark vignette framing the viewport */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 55;
+    background: radial-gradient(
+      ellipse at center,
+      transparent 52%,
+      rgba(4, 5, 8, 0.58) 100%
+    );
+  }
+}
+
+.font-display {
+  font-family: 'Barlow Condensed', 'Inter', system-ui, sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.font-mono-num {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sharp tactical gunmetal panel with etched steel corner brackets */
+.tactical-panel {
+  position: relative;
+  background-color: #13161b;
+  border: 1px solid #262c36;
+  border-radius: 2px;
+}
+
+.tactical-corners {
+  position: relative;
+}
+
+.tactical-corners::before,
+.tactical-corners::after {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.tactical-corners::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid rgba(217, 119, 6, 0.72);
+  border-left: 2px solid rgba(217, 119, 6, 0.72);
+}
+
+.tactical-corners::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid rgba(217, 119, 6, 0.72);
+  border-right: 2px solid rgba(217, 119, 6, 0.72);
 }
 
 /* Crisp dark scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgb(9 9 11);
+  background: #0b0d10;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgb(63 63 70);
-  border-radius: 9999px;
+  background: #2f3642;
+  border-radius: 1px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgb(113 113 122);
+  background: #4b5563;
 }
 
 /* ============================================================================

@@ -27,7 +27,7 @@ export function CompoundVisual() {
   return (
     <section
       aria-label="Shared Compound Skyline"
-      className="relative overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/90 px-3 py-2 shadow-md"
+      className="relative overflow-hidden rounded-sm border border-[#262c36] bg-[#0b0d10] px-2.5 py-2"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Left Label */}

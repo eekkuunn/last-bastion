@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Play, Skull, SkipForward, Volume2, VolumeX } from 'lucide-react';
 
-export const INTRO_SESSION_STORAGE_KEY = 'last_bastion_intro_played';
-
 interface IntroVideoProps {
   onFinish: () => void;
   /** Skip the pre-briefing splash gate (used when replaying via "Watch Intro" click). */
@@ -12,7 +10,7 @@ interface IntroVideoProps {
 export function IntroVideo({ onFinish, skipGate = false }: IntroVideoProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const finishedRef = useRef(false);
-  const retriedMutedRef = useRef(false);
+  const retriedRef = useRef(false);
 
   const [hasStarted, setHasStarted] = useState(skipGate);
   const [isMuted, setIsMuted] = useState(false);
@@ -100,7 +98,7 @@ export function IntroVideo({ onFinish, skipGate = false }: IntroVideoProps) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [completeIntro, hasStarted]);
 
-  // Direct user-gesture handler: unlocks unmuted audio from second 0!
+  // Direct user-gesture handler: unlocks unmuted audio from second 0
   const handleBeginBriefing = () => {
     setHasStarted(true);
     setPlaybackError(null);
@@ -117,7 +115,6 @@ export function IntroVideo({ onFinish, skipGate = false }: IntroVideoProps) {
         if (err instanceof DOMException && err.name === 'AbortError') {
           return;
         }
-        // Fallback if browser still blocks unmuted play
         video.muted = true;
         setIsMuted(true);
         setNeedsUnmutePrompt(true);
@@ -152,10 +149,8 @@ export function IntroVideo({ onFinish, skipGate = false }: IntroVideoProps) {
       currentSrc: video?.currentSrc,
     });
 
-    // Retry once cleanly (preserving unmuted audio first, falling back to muted if blocked)
-    // before surfacing the diagnostic red banner.
-    if (video && hasStarted && !retriedMutedRef.current) {
-      retriedMutedRef.current = true;
+    if (video && hasStarted && !retriedRef.current) {
+      retriedRef.current = true;
       window.setTimeout(() => {
         if (finishedRef.current || !videoRef.current) return;
         const v = videoRef.current;
@@ -209,7 +204,7 @@ export function IntroVideo({ onFinish, skipGate = false }: IntroVideoProps) {
         isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
-      {/* Pre-mounted Full-Screen Letterboxed Video so Begin Briefing click unlocks audio synchronously */}
+      {/* Pre-mounted Full-Screen Letterboxed Video */}
       <video
         ref={videoRef}
         src="/intro.mp4"
@@ -227,30 +222,56 @@ export function IntroVideo({ onFinish, skipGate = false }: IntroVideoProps) {
       {!hasStarted && !isFadingOut && (
         <div
           id="intro-prebriefing-gate"
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-zinc-950 p-6 text-center"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0b0d10] p-6 text-center overflow-hidden"
         >
-          <div className="w-full max-w-md flex flex-col items-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-500/40 bg-zinc-900 text-amber-400 shadow-2xl">
-              <Skull className="h-8 w-8" />
+          {/* Atmospheric Watchtower & Radar Silhouette Backdrop */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 1200 700"
+            preserveAspectRatio="xMidYMax slice"
+            className="pointer-events-none fixed inset-0 h-full w-full opacity-35"
+          >
+            <defs>
+              <radialGradient id="gateGlow" cx="50%" cy="62%" r="48%">
+                <stop offset="0%" stopColor="#d97706" stopOpacity="0.22" />
+                <stop offset="60%" stopColor="#7f1d1d" stopOpacity="0.08" />
+                <stop offset="100%" stopColor="#0b0d10" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            <rect width="1200" height="700" fill="url(#gateGlow)" />
+            <circle cx="600" cy="360" r="190" fill="none" stroke="#334155" strokeWidth="1" strokeDasharray="4 8" />
+            <circle cx="600" cy="360" r="310" fill="none" stroke="#1e293b" strokeWidth="1" strokeDasharray="6 10" />
+            <line x1="0" y1="360" x2="1200" y2="360" stroke="#1e293b" strokeWidth="1" />
+            <line x1="600" y1="0" x2="600" y2="700" stroke="#1e293b" strokeWidth="1" />
+            {/* Watchtower Horizon Silhouette */}
+            <path
+              d="M0 700 L0 615 L90 615 L90 580 L145 580 L145 620 L495 620 L515 530 L525 410 L505 380 L695 380 L675 410 L685 530 L705 620 L1020 620 L1020 575 L1085 575 L1085 605 L1200 605 L1200 700 Z"
+              fill="#07090c"
+            />
+          </svg>
+
+          <div className="relative z-10 w-full max-w-md border border-[#2a313d] bg-[#13161b]/95 p-8 shadow-2xl rounded-sm tactical-corners">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-sm border border-amber-600/50 bg-[#0b0d10] text-amber-500">
+              <Skull className="h-7 w-7" />
             </div>
 
-            <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.28em] text-amber-400/90">
-              Incoming Emergency Transmission
+            <p className="mt-5 font-mono-num text-[10px] font-semibold uppercase tracking-[0.28em] text-amber-500">
+              SECTOR 09 // EMERGENCY TRANSMISSION
             </p>
 
-            <h1 className="mt-2 text-4xl sm:text-5xl font-extrabold tracking-[0.14em] uppercase text-zinc-100">
+            <h1 className="mt-2 font-display text-5xl sm:text-6xl font-extrabold tracking-[0.12em] uppercase text-[#e6e2d8] leading-none">
               LAST BASTION
             </h1>
 
-            <p className="mt-3 text-xs sm:text-sm text-slate-400 max-w-sm leading-relaxed">
-              Ten nights until extraction. Enable audio for the mission briefing.
+            <p className="mt-3 text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Ten nights until extraction. Engage audio for the tactical mission briefing.
             </p>
 
             <button
               type="button"
               id="begin-briefing-btn"
               onClick={handleBeginBriefing}
-              className="mt-7 inline-flex items-center justify-center gap-2.5 rounded-xl bg-amber-500 px-6 py-3.5 text-sm font-extrabold uppercase tracking-wider text-zinc-950 shadow-xl hover:bg-amber-400 active:scale-[0.98] transition-all cursor-pointer"
+              className="mt-7 w-full inline-flex items-center justify-center gap-2.5 rounded-sm bg-amber-600 px-6 py-3.5 font-display text-lg font-extrabold uppercase tracking-[0.1em] text-zinc-950 shadow-xl hover:bg-amber-500 active:scale-[0.99] transition-all cursor-pointer"
             >
               <Play className="h-4 w-4 fill-current" />
               <span>BEGIN BRIEFING (WITH AUDIO)</span>
@@ -260,7 +281,7 @@ export function IntroVideo({ onFinish, skipGate = false }: IntroVideoProps) {
               type="button"
               id="skip-to-menu-link"
               onClick={() => completeIntro(true)}
-              className="mt-4 text-xs font-semibold tracking-wide text-slate-400 underline-offset-4 hover:text-zinc-200 hover:underline transition-colors cursor-pointer"
+              className="mt-4 font-mono-num text-xs font-semibold uppercase tracking-wider text-slate-400 underline-offset-4 hover:text-[#e6e2d8] hover:underline transition-colors cursor-pointer"
             >
               Skip to Menu
             </button>
@@ -273,19 +294,19 @@ export function IntroVideo({ onFinish, skipGate = false }: IntroVideoProps) {
         <div
           id="intro-error-banner"
           role="alert"
-          className="fixed top-6 left-1/2 -translate-x-1/2 z-50 w-[min(92vw,36rem)] rounded-xl border-2 border-rose-500 bg-rose-950/95 px-4 py-3 text-left text-rose-100 shadow-2xl backdrop-blur-md"
+          className="fixed top-6 left-1/2 -translate-x-1/2 z-50 w-[min(92vw,36rem)] rounded-sm border-2 border-red-600 bg-red-950/95 px-4 py-3 text-left text-red-100 shadow-2xl backdrop-blur-md"
         >
-          <p className="text-xs font-extrabold uppercase tracking-wider text-rose-300">
+          <p className="font-display text-sm font-extrabold uppercase tracking-wider text-red-300">
             Intro Video Playback Error
           </p>
-          <p className="mt-1 font-mono-num text-xs leading-relaxed text-rose-100 break-words">
+          <p className="mt-1 font-mono-num text-xs leading-relaxed text-red-100 break-words">
             {playbackError}
           </p>
           <div className="mt-2.5 flex justify-end">
             <button
               type="button"
               onClick={() => completeIntro(true)}
-              className="rounded-lg bg-rose-600 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-rose-500 cursor-pointer"
+              className="rounded-sm bg-red-700 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-red-600 cursor-pointer"
             >
               Continue to Start Screen
             </button>
@@ -299,26 +320,26 @@ export function IntroVideo({ onFinish, skipGate = false }: IntroVideoProps) {
           type="button"
           id="intro-unmute-pill"
           onClick={handleUnmuteFromPill}
-          className="fixed top-6 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 rounded-full border border-amber-400/60 bg-zinc-950/90 px-5 py-2 text-xs font-bold uppercase tracking-wider text-amber-200 shadow-2xl backdrop-blur-md hover:border-amber-300 hover:bg-zinc-900 transition-all cursor-pointer"
+          className="fixed top-6 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 rounded-sm border border-amber-500/70 bg-[#13161b]/95 px-5 py-2 font-display text-sm font-bold uppercase tracking-wider text-amber-300 shadow-2xl backdrop-blur-md hover:border-amber-400 hover:bg-[#191e25] transition-all cursor-pointer"
         >
           <span aria-hidden="true">🔊</span>
           <span>Click to Unmute</span>
         </button>
       )}
 
-      {/* Bottom-Right Controls during Playback: Mute/Unmute Toggle + Skip Intro */}
+      {/* Bottom-Right Controls during Playback */}
       {hasStarted && !isFadingOut && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5">
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2">
           <button
             type="button"
             id="intro-mute-toggle-btn"
             onClick={handleToggleMute}
             aria-label={isMuted ? 'Unmute intro video' : 'Mute intro video'}
             title={isMuted ? 'Unmute' : 'Mute'}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-700/90 bg-zinc-950/85 text-zinc-200 backdrop-blur-md hover:border-zinc-500 hover:bg-zinc-900 transition-colors cursor-pointer shadow-lg"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-[#323a47] bg-[#13161b]/90 text-[#e6e2d8] backdrop-blur-md hover:border-amber-500/60 transition-colors cursor-pointer shadow-lg"
           >
             {isMuted ? (
-              <VolumeX className="h-4 w-4 text-rose-400" />
+              <VolumeX className="h-4 w-4 text-red-400" />
             ) : (
               <Volume2 className="h-4 w-4 text-emerald-400" />
             )}
@@ -328,24 +349,24 @@ export function IntroVideo({ onFinish, skipGate = false }: IntroVideoProps) {
             type="button"
             id="intro-skip-btn"
             onClick={() => completeIntro(true)}
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-zinc-700/90 bg-zinc-950/85 px-4 text-xs font-bold uppercase tracking-wider text-zinc-100 backdrop-blur-md hover:border-amber-400/70 hover:bg-zinc-900 hover:text-amber-200 transition-all cursor-pointer shadow-lg"
+            className="inline-flex h-10 items-center gap-2 rounded-sm border border-[#323a47] bg-[#13161b]/90 px-4 font-display text-sm font-bold uppercase tracking-wider text-[#e6e2d8] backdrop-blur-md hover:border-amber-500 hover:text-amber-300 transition-all cursor-pointer shadow-lg"
           >
             <span>Skip Intro</span>
-            <SkipForward className="h-4 w-4 text-amber-400" />
+            <SkipForward className="h-4 w-4 text-amber-500" />
           </button>
         </div>
       )}
 
       {/* Subtle Bottom-Left Keyboard Hint during Playback */}
       {hasStarted && !isFadingOut && (
-        <div className="pointer-events-none fixed bottom-6 left-6 hidden sm:flex items-center gap-2 rounded-lg border border-zinc-800/80 bg-zinc-950/70 px-3 py-1.5 text-[11px] text-slate-400 backdrop-blur-sm">
+        <div className="pointer-events-none fixed bottom-6 left-6 hidden sm:flex items-center gap-2 rounded-sm border border-[#262c36] bg-[#13161b]/80 px-3 py-1.5 text-[11px] text-slate-400 backdrop-blur-sm">
           <span>
             Press{' '}
-            <kbd className="font-mono-num rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-200">
+            <kbd className="font-mono-num rounded-sm bg-[#1f252e] px-1.5 py-0.5 text-[10px] text-[#e6e2d8]">
               Space
             </kbd>{' '}
             or{' '}
-            <kbd className="font-mono-num rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-200">
+            <kbd className="font-mono-num rounded-sm bg-[#1f252e] px-1.5 py-0.5 text-[10px] text-[#e6e2d8]">
               Esc
             </kbd>{' '}
             to skip

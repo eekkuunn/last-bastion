@@ -299,46 +299,49 @@ export function PlayerHand({
   const handCount = player.hand.length;
   const overlapClass =
     handCount <= 5
-      ? '-ml-2 sm:-ml-3'
+      ? '-ml-2 sm:-ml-2.5'
       : handCount <= 7
         ? '-ml-4 sm:-ml-5'
         : '-ml-8 sm:-ml-10';
 
   return (
     <>
-      <section className="sticky bottom-0 z-20 border-t border-zinc-800/90 bg-zinc-950/95 backdrop-blur-md">
-        <div className="mx-auto max-w-[1600px] px-4 pt-2 pb-3">
-          {/* Hand Header + Pile Counters */}
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-200">
+      <section
+        data-tour="hand"
+        className="relative z-20 shrink-0 border-t border-[#262c36] bg-[#0b0d10]/96 backdrop-blur-md overflow-visible"
+      >
+        <div className="mx-auto max-w-[1680px] px-3 pt-1.5 pb-1.5 overflow-visible">
+          {/* Compact Hand Header + Pile Counters */}
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-xs font-extrabold uppercase tracking-wider text-[#e6e2d8]">
                 {isCoop ? `${player.name}'s Hand` : 'Your Hand'} ({handCount})
               </h2>
 
               {player.tower.fallen && effectiveOrigin && (
-                <span className="rounded bg-cyan-500/15 border border-cyan-500/35 px-2 py-0.5 text-[11px] font-bold text-cyan-200">
+                <span className="rounded-sm bg-cyan-950/50 border border-cyan-500/45 px-2 py-0.5 text-[10px] font-bold text-cyan-200">
                   Evacuated &rarr; Defending {effectiveOrigin.name}&apos;s Tower
                 </span>
               )}
 
               {pendingAction?.type === 'SEND_WITH_WEAPON' ? (
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/20 border border-amber-500/45 px-2.5 py-0.5 text-xs font-semibold text-amber-200">
-                    <Swords className="h-3.5 w-3.5" />
+                <div className="flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-sm bg-amber-600/20 border border-amber-500/50 px-2 py-0.5 text-[11px] font-bold text-amber-200">
+                    <Swords className="h-3 w-3" />
                     Select a Weapon in hand to arm {pendingAction.allyName}
                   </span>
                   <button
                     type="button"
                     onClick={() => onSetPendingAction(null)}
-                    className="rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] font-semibold text-zinc-200 hover:bg-zinc-700 cursor-pointer"
+                    className="rounded-sm border border-[#323a47] bg-[#191e26] px-2 py-0.5 text-[10px] font-bold uppercase text-[#e6e2d8] hover:border-amber-500/50 cursor-pointer"
                   >
                     Cancel
                   </button>
                 </div>
               ) : (
-                <span className="text-[11px] text-slate-400">
+                <span className="hidden md:inline text-[11px] text-slate-400">
                   {isDay
-                    ? 'Hover cards to inspect. Click playable cards to act — unused cards stay for Night.'
+                    ? 'Click playable cards to act — unused cards stay in hand for Night.'
                     : isNight
                       ? 'Click highlighted Night cards to fight zombies or boost Weapons.'
                       : 'Resolve phase prompt to continue.'}
@@ -347,16 +350,16 @@ export function PlayerHand({
             </div>
 
             {/* Draw / Resting / Lost Pile Buttons */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 id="inspect-draw-pile-btn"
                 onClick={() => setInspectPile('DRAW')}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:border-zinc-700 hover:text-zinc-100 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-sm border border-[#262c36] bg-[#13161b] px-2 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider text-slate-300 hover:border-cyan-500/45 hover:text-[#e6e2d8] transition-colors cursor-pointer"
               >
-                <Layers className="h-3.5 w-3.5 text-cyan-400" />
+                <Layers className="h-3 w-3 text-cyan-400" />
                 <span>Draw</span>
-                <span className="font-mono-num rounded bg-zinc-950 px-1.5 py-0.5 text-[11px] text-cyan-300">
+                <span className="font-mono-num rounded-sm bg-[#0b0d10] px-1 text-[10px] text-cyan-300">
                   {player.deck.length}
                 </span>
               </button>
@@ -365,11 +368,11 @@ export function PlayerHand({
                 type="button"
                 id="inspect-discard-pile-btn"
                 onClick={() => setInspectPile('DISCARD')}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:border-zinc-700 hover:text-zinc-100 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-sm border border-[#262c36] bg-[#13161b] px-2 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider text-slate-300 hover:border-amber-500/45 hover:text-[#e6e2d8] transition-colors cursor-pointer"
               >
-                <Archive className="h-3.5 w-3.5 text-amber-400" />
+                <Archive className="h-3 w-3 text-amber-400" />
                 <span>Resting</span>
-                <span className="font-mono-num rounded bg-zinc-950 px-1.5 py-0.5 text-[11px] text-amber-300">
+                <span className="font-mono-num rounded-sm bg-[#0b0d10] px-1 text-[10px] text-amber-300">
                   {player.discard.length}
                 </span>
               </button>
@@ -378,11 +381,11 @@ export function PlayerHand({
                 type="button"
                 id="inspect-lost-pile-btn"
                 onClick={() => setInspectPile('LOST')}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs font-semibold text-slate-300 hover:border-zinc-700 hover:text-zinc-100 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-sm border border-[#262c36] bg-[#13161b] px-2 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider text-slate-300 hover:border-rose-500/45 hover:text-[#e6e2d8] transition-colors cursor-pointer"
               >
-                <Trash2 className="h-3.5 w-3.5 text-rose-400" />
+                <Trash2 className="h-3 w-3 text-rose-400" />
                 <span>Lost</span>
-                <span className="font-mono-num rounded bg-zinc-950 px-1.5 py-0.5 text-[11px] text-rose-300">
+                <span className="font-mono-num rounded-sm bg-[#0b0d10] px-1 text-[10px] text-rose-300">
                   {player.lost.length}
                 </span>
               </button>
@@ -391,11 +394,11 @@ export function PlayerHand({
 
           {/* Fanned Tabletop Hand */}
           {handCount === 0 ? (
-            <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-900/40 py-8 text-center text-xs text-zinc-500">
+            <div className="flex h-[214px] sm:h-[224px] items-center justify-center rounded-sm border border-dashed border-[#262c36] bg-[#13161b]/50 text-center font-display text-xs font-bold uppercase tracking-widest text-slate-500">
               No cards remaining in {player.name}&apos;s hand.
             </div>
           ) : (
-            <div className="relative flex min-h-[224px] sm:min-h-[242px] items-end justify-center pt-3 pb-3 overflow-visible">
+            <div className="relative flex h-[214px] sm:h-[224px] items-end justify-center pb-1 overflow-visible">
               <div className="flex items-end justify-center overflow-visible">
                 {player.hand.map((card, idx) => {
                   const def = CARDS[card.defId];
@@ -430,11 +433,11 @@ export function PlayerHand({
                   // Compute subtle fan angle and gentle arc drop
                   const centerOffset = idx - (handCount - 1) / 2;
                   const angleStep =
-                    handCount <= 6 ? 2.4 : handCount <= 8 ? 1.8 : 1.2;
+                    handCount <= 6 ? 2.2 : handCount <= 8 ? 1.6 : 1.1;
                   const fanAngle =
                     handCount <= 1 ? 0 : centerOffset * angleStep;
                   const arcDropY = Math.round(
-                    centerOffset * centerOffset * (handCount <= 6 ? 1.4 : 1.0),
+                    centerOffset * centerOffset * (handCount <= 6 ? 1.2 : 0.9),
                   );
 
                   const isLifted =
@@ -466,17 +469,17 @@ export function PlayerHand({
                       {/* Floating Choice Popover anchored directly above lifted multi-option card */}
                       {isExpanded && (
                         <div
-                          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 z-50 w-52 rounded-xl border border-zinc-700 bg-zinc-900/98 p-2.5 shadow-2xl backdrop-blur-md"
+                          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 z-50 w-52 rounded-sm border border-amber-500/55 bg-[#13161b]/98 p-2.5 shadow-2xl backdrop-blur-md tactical-corners"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <div className="mb-2 flex items-center justify-between border-b border-zinc-800 pb-1.5">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-200">
-                              {def.name} — Choose Action
+                          <div className="mb-2 flex items-center justify-between border-b border-[#262c36] pb-1.5">
+                            <span className="font-display text-[11px] font-extrabold uppercase tracking-wider text-[#e6e2d8]">
+                              {def.name} — Action
                             </span>
                             <button
                               type="button"
                               onClick={() => setExpandedCardId(null)}
-                              className="rounded p-0.5 text-slate-400 hover:bg-zinc-800 hover:text-zinc-100 cursor-pointer"
+                              className="rounded-sm p-0.5 text-slate-400 hover:bg-[#1e242d] hover:text-[#e6e2d8] cursor-pointer"
                               aria-label="Cancel card choice"
                             >
                               <X className="h-3 w-3" />
@@ -492,7 +495,7 @@ export function PlayerHand({
                                     sendToScavenge(player.id, card.instanceId);
                                     setExpandedCardId(null);
                                   }}
-                                  className="w-full rounded-lg bg-amber-500/20 border border-amber-500/45 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-500/30 cursor-pointer"
+                                  className="w-full rounded-sm bg-amber-600/20 border border-amber-500/50 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-600/35 cursor-pointer"
                                 >
                                   Send to Town (Unarmed)
                                 </button>
@@ -507,10 +510,10 @@ export function PlayerHand({
                                       allyName: def.name,
                                     });
                                   }}
-                                  className={`w-full rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${
+                                  className={`w-full rounded-sm border px-2.5 py-1.5 text-[11px] font-bold ${
                                     armableWeaponsInHand.length > 0
-                                      ? 'bg-rose-500/15 border-rose-500/45 text-rose-200 hover:bg-rose-500/25 cursor-pointer'
-                                      : 'bg-zinc-950 border-zinc-800 text-zinc-600 cursor-not-allowed'
+                                      ? 'bg-rose-700/20 border-rose-500/50 text-rose-200 hover:bg-rose-700/35 cursor-pointer'
+                                      : 'bg-[#0b0d10] border-[#262c36] text-zinc-600 cursor-not-allowed'
                                   }`}
                                 >
                                   Send with Weapon
@@ -525,7 +528,7 @@ export function PlayerHand({
                                     });
                                     setExpandedCardId(null);
                                   }}
-                                  className="w-full inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-500/15 border border-emerald-500/45 px-2.5 py-1.5 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
+                                  className="w-full inline-flex items-center justify-center gap-1 rounded-sm bg-emerald-700/20 border border-emerald-500/45 px-2.5 py-1.5 text-[11px] font-bold text-emerald-200 hover:bg-emerald-700/35 cursor-pointer"
                                 >
                                   <Heart className="h-3 w-3" />
                                   Repair Tower (+1 HP)
@@ -541,7 +544,7 @@ export function PlayerHand({
                                     sendToScavenge(player.id, card.instanceId);
                                     setExpandedCardId(null);
                                   }}
-                                  className="w-full rounded-lg bg-amber-500/20 border border-amber-500/45 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-500/30 cursor-pointer"
+                                  className="w-full rounded-sm bg-amber-600/20 border border-amber-500/50 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-600/35 cursor-pointer"
                                 >
                                   Send to Town (Unarmed)
                                 </button>
@@ -556,10 +559,10 @@ export function PlayerHand({
                                       allyName: def.name,
                                     });
                                   }}
-                                  className={`w-full rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${
+                                  className={`w-full rounded-sm border px-2.5 py-1.5 text-[11px] font-bold ${
                                     armableWeaponsInHand.length > 0
-                                      ? 'bg-rose-500/15 border-rose-500/45 text-rose-200 hover:bg-rose-500/25 cursor-pointer'
-                                      : 'bg-zinc-950 border-zinc-800 text-zinc-600 cursor-not-allowed'
+                                      ? 'bg-rose-700/20 border-rose-500/50 text-rose-200 hover:bg-rose-700/35 cursor-pointer'
+                                      : 'bg-[#0b0d10] border-[#262c36] text-zinc-600 cursor-not-allowed'
                                   }`}
                                 >
                                   Send with Weapon
@@ -575,7 +578,7 @@ export function PlayerHand({
                                     sendToScavenge(player.id, card.instanceId);
                                     setExpandedCardId(null);
                                   }}
-                                  className="w-full rounded-lg bg-amber-500/20 border border-amber-500/45 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-500/30 cursor-pointer"
+                                  className="w-full rounded-sm bg-amber-600/20 border border-amber-500/50 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-600/35 cursor-pointer"
                                 >
                                   Send to Town (+1 Scrap)
                                 </button>
@@ -590,10 +593,10 @@ export function PlayerHand({
                                       allyName: def.name,
                                     });
                                   }}
-                                  className={`w-full rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${
+                                  className={`w-full rounded-sm border px-2.5 py-1.5 text-[11px] font-bold ${
                                     armableWeaponsInHand.length > 0
-                                      ? 'bg-rose-500/15 border-rose-500/45 text-rose-200 hover:bg-rose-500/25 cursor-pointer'
-                                      : 'bg-zinc-950 border-zinc-800 text-zinc-600 cursor-not-allowed'
+                                      ? 'bg-rose-700/20 border-rose-500/50 text-rose-200 hover:bg-rose-700/35 cursor-pointer'
+                                      : 'bg-[#0b0d10] border-[#262c36] text-zinc-600 cursor-not-allowed'
                                   }`}
                                 >
                                   Send with Weapon
@@ -606,7 +609,7 @@ export function PlayerHand({
                                     });
                                     setExpandedCardId(null);
                                   }}
-                                  className="w-full inline-flex items-center justify-center gap-1 rounded-lg bg-cyan-500/15 border border-cyan-500/45 px-2.5 py-1.5 text-[11px] font-bold text-cyan-200 hover:bg-cyan-500/25 cursor-pointer"
+                                  className="w-full inline-flex items-center justify-center gap-1 rounded-sm bg-cyan-700/20 border border-cyan-500/45 px-2.5 py-1.5 text-[11px] font-bold text-cyan-200 hover:bg-cyan-700/35 cursor-pointer"
                                 >
                                   <Wrench className="h-3 w-3" />
                                   Next Upgrade -2 Scrap
@@ -641,14 +644,14 @@ export function PlayerHand({
                                             : 'OWN',
                                       });
                                     }}
-                                    className={`w-full inline-flex items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${
+                                    className={`w-full inline-flex items-center justify-center gap-1 rounded-sm border px-2.5 py-1.5 text-[11px] font-bold ${
                                       (
                                         def.id === 'sharpshooter'
                                           ? canSharpshooterAttack
                                           : canSurvivorAttack
                                       )
-                                        ? 'bg-rose-500/20 border-rose-500/45 text-rose-200 hover:bg-rose-500/30 cursor-pointer'
-                                        : 'bg-zinc-950 border-zinc-800 text-zinc-600 cursor-not-allowed'
+                                        ? 'bg-rose-700/25 border-rose-500/50 text-rose-200 hover:bg-rose-700/40 cursor-pointer'
+                                        : 'bg-[#0b0d10] border-[#262c36] text-zinc-600 cursor-not-allowed'
                                     }`}
                                   >
                                     <Crosshair className="h-3 w-3" />
@@ -662,7 +665,7 @@ export function PlayerHand({
                                       });
                                       setExpandedCardId(null);
                                     }}
-                                    className="w-full inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-500/15 border border-emerald-500/45 px-2.5 py-1.5 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
+                                    className="w-full inline-flex items-center justify-center gap-1 rounded-sm bg-emerald-700/20 border border-emerald-500/45 px-2.5 py-1.5 text-[11px] font-bold text-emerald-200 hover:bg-emerald-700/35 cursor-pointer"
                                   >
                                     <Zap className="h-3 w-3" />
                                     Boost Next Weapon (+
@@ -686,7 +689,7 @@ export function PlayerHand({
                         onClick={() => handleCardClick(card)}
                         footer={
                           isWeaponAttachTarget ? (
-                            <div className="rounded bg-amber-500/25 border border-amber-400/50 py-0.5 text-center text-[9px] font-extrabold uppercase tracking-wider text-amber-200">
+                            <div className="rounded-sm bg-amber-600/25 border border-amber-400/50 py-0.5 text-center text-[9px] font-extrabold uppercase tracking-wider text-amber-200">
                               Attach Weapon
                             </div>
                           ) : undefined
@@ -707,14 +710,14 @@ export function PlayerHand({
           role="dialog"
           aria-modal="true"
           aria-label={pileTitle}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/85 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
           onClick={() => setInspectPile(null)}
         >
           <div
-            className="w-full max-w-2xl rounded-2xl border border-zinc-700 bg-zinc-900 p-5 shadow-2xl"
+            className="w-full max-w-2xl rounded-sm border border-[#323a47] bg-[#13161b] p-5 shadow-2xl tactical-corners"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+            <div className="flex items-center justify-between border-b border-[#262c36] pb-3">
               <div className="flex items-center gap-2">
                 {inspectPile === 'DRAW' && (
                   <Layers className="h-4 w-4 text-cyan-400" />
@@ -725,14 +728,14 @@ export function PlayerHand({
                 {inspectPile === 'LOST' && (
                   <Skull className="h-4 w-4 text-rose-400" />
                 )}
-                <h3 className="text-sm font-bold uppercase tracking-wider text-zinc-100">
+                <h3 className="font-display text-base font-extrabold uppercase tracking-wider text-[#e6e2d8]">
                   {pileTitle}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setInspectPile(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-zinc-800 hover:text-zinc-100 cursor-pointer"
+                className="rounded-sm p-1 text-slate-400 hover:bg-[#1e242d] hover:text-[#e6e2d8] cursor-pointer"
                 aria-label="Close pile inspector"
               >
                 <X className="h-4 w-4" />
@@ -747,7 +750,7 @@ export function PlayerHand({
 
             <div className="mt-3 max-h-[60vh] overflow-y-auto grid grid-cols-1 gap-2 sm:grid-cols-2 pr-1">
               {pileCards.length === 0 ? (
-                <p className="col-span-full py-8 text-center text-xs text-zinc-500">
+                <p className="col-span-full py-8 text-center text-xs text-slate-500">
                   This pile is currently empty.
                 </p>
               ) : (
@@ -762,14 +765,14 @@ export function PlayerHand({
                   return (
                     <div
                       key={c.instanceId}
-                      className="rounded-lg border border-zinc-800 bg-zinc-950/80 p-3"
+                      className="rounded-sm border border-[#262c36] bg-[#0b0d10]/85 p-3"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-zinc-100">
+                        <span className="font-display text-sm font-bold uppercase tracking-wide text-[#e6e2d8]">
                           {def.name}
                         </span>
                         <span
-                          className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${badge.className}`}
+                          className={`rounded-sm px-1.5 py-0.5 text-[10px] font-bold uppercase ${badge.className}`}
                         >
                           {badge.label}
                         </span>
