@@ -1,20 +1,19 @@
 import { useState } from 'react';
-import {
-  BookOpen,
-  Compass,
-  Film,
-  Flag,
-  Play,
-  Shield,
-  Skull,
-  User,
-  Users,
-} from 'lucide-react';
 import { useGameStore } from '../engine/store';
 import type { GameMode } from '../engine/types';
 import { RulesModal } from './RulesModal';
 
 const DEFAULT_NAMES = ['Commander', 'Vanguard', 'Warden', 'Sentinel'];
+
+const ASH_PARTICLES = [
+  { cx: 140, cy: 260, r: 2.0, delay: '0s', dur: '7.5s' },
+  { cx: 310, cy: 220, r: 1.5, delay: '1.2s', dur: '6.4s' },
+  { cx: 495, cy: 290, r: 2.2, delay: '2.5s', dur: '8.2s' },
+  { cx: 680, cy: 240, r: 1.6, delay: '0.6s', dur: '7.0s' },
+  { cx: 880, cy: 270, r: 1.9, delay: '3.1s', dur: '6.8s' },
+  { cx: 1060, cy: 210, r: 1.5, delay: '1.7s', dur: '7.9s' },
+  { cx: 1260, cy: 255, r: 2.1, delay: '0.9s', dur: '6.6s' },
+];
 
 interface SetupScreenProps {
   onWatchIntro?: () => void;
@@ -48,157 +47,197 @@ export function SetupScreen({ onWatchIntro }: SetupScreenProps) {
   };
 
   return (
-    <main className="relative min-h-screen w-screen overflow-hidden bg-[#0b0d10] text-[#e6e2d8] flex items-center justify-center p-4 sm:p-6">
-      {/* Full-Screen Atmospheric Watchtower & Tactical Radar Backdrop */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 1440 900"
-        preserveAspectRatio="xMidYMax slice"
-        className="pointer-events-none fixed inset-0 h-full w-full"
+    <main className="relative min-h-[100dvh] w-full overflow-x-hidden bg-[#12110f] text-[#e5dcc8] flex flex-col">
+      {/* Top Utility Bar — Cleanly Separated from Hero Title */}
+      <nav
+        aria-label="Title Screen Utilities"
+        className="relative z-20 flex items-center justify-between gap-3 border-b-2 border-[#35312b] bg-[#12110f]/95 px-4 py-2.5 sm:px-6"
       >
-        <defs>
-          <linearGradient id="setupSky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#090b0f" />
-            <stop offset="55%" stopColor="#12151d" />
-            <stop offset="85%" stopColor="#261812" />
-            <stop offset="100%" stopColor="#180d0b" />
-          </linearGradient>
-          <radialGradient id="setupSunGlow" cx="50%" cy="76%" r="52%">
-            <stop offset="0%" stopColor="#d97706" stopOpacity="0.22" />
-            <stop offset="45%" stopColor="#991b1b" stopOpacity="0.1" />
-            <stop offset="100%" stopColor="#0b0d10" stopOpacity="0" />
-          </radialGradient>
-        </defs>
+        <span className="font-mono-num text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-[#9c9484]">
+          SECTOR 09 // FIELD COMMAND
+        </span>
 
-        <rect width="1440" height="900" fill="url(#setupSky)" />
-        <rect width="1440" height="900" fill="url(#setupSunGlow)" />
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            id="how-to-play-btn"
+            onClick={() => setManualOpen(true)}
+            className="font-display text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-[#e5dcc8] underline decoration-[#c86d1f] decoration-2 underline-offset-4 hover:text-[#c86d1f] transition-colors cursor-pointer"
+          >
+            HOW TO PLAY
+          </button>
 
-        {/* Subtle Tactical Radar Rings & Crosshairs */}
-        <g opacity="0.24">
-          <circle cx="720" cy="450" r="220" fill="none" stroke="#475569" strokeWidth="1" strokeDasharray="3 8" />
-          <circle cx="720" cy="450" r="370" fill="none" stroke="#334155" strokeWidth="1" strokeDasharray="6 12" />
-          <circle cx="720" cy="450" r="520" fill="none" stroke="#1e293b" strokeWidth="1" />
-          <line x1="0" y1="450" x2="1440" y2="450" stroke="#1e293b" strokeWidth="1" />
-          <line x1="720" y1="0" x2="720" y2="900" stroke="#1e293b" strokeWidth="1" />
-        </g>
-
-        {/* Distant Ruined Skyline & Twin Watchtower Silhouettes */}
-        <path
-          d="M0 900 L0 740 L75 740 L75 685 L125 685 L125 755 L205 755 L220 635 L226 520 L205 495 L325 495 L304 520 L310 635 L328 755 L520 755 L520 715 L590 715 L590 745 L895 745 L895 710 L960 710 L960 755 L1115 755 L1132 645 L1138 545 L1120 522 L1232 522 L1214 545 L1220 645 L1238 755 L1360 755 L1360 705 L1440 705 L1440 900 Z"
-          fill="#07090c"
-          opacity="0.92"
-        />
-        {/* Faint Lit Watchtower Slits */}
-        <rect x="234" y="505" width="22" height="5" fill="#d97706" opacity="0.55" />
-        <rect x="272" y="505" width="22" height="5" fill="#d97706" opacity="0.55" />
-        <rect x="1146" y="531" width="20" height="4" fill="#d97706" opacity="0.45" />
-        <rect x="1182" y="531" width="20" height="4" fill="#d97706" opacity="0.45" />
-      </svg>
-
-      {/* Main Tactical Command Frame */}
-      <div className="relative z-10 w-full max-w-2xl border border-[#2a313d] bg-[#13161b]/95 p-6 sm:p-7 shadow-2xl rounded-sm tactical-corners backdrop-blur-sm">
-        <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-amber-600/80 via-amber-500/40 to-transparent" />
-
-        {/* Header */}
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#262c36] pb-4">
-          <div className="flex items-center gap-3.5 min-w-0 flex-1">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-sm bg-[#0b0d10] border border-amber-600/50 text-amber-500">
-              <Skull className="h-6 w-6" />
-            </div>
-            <div className="min-w-0">
-              <p className="font-mono-num text-[10px] font-semibold uppercase tracking-[0.22em] text-amber-500">
-                SECTOR 09 // PERIMETER COMMAND
-              </p>
-              <h1 className="font-display text-3xl sm:text-4xl font-extrabold uppercase tracking-wider text-[#e6e2d8] leading-none mt-0.5">
-                LAST BASTION
-              </h1>
-              <p className="mt-1 text-xs text-slate-400">
-                Scavenge by Day. Fortify your Towers. Survive 10 Nights to extraction.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
+          {onWatchIntro && (
             <button
               type="button"
-              id="how-to-play-btn"
-              onClick={() => setManualOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-sm border border-cyan-500/45 bg-cyan-950/35 px-3 py-2 font-display text-xs font-bold uppercase tracking-wider text-cyan-200 hover:border-cyan-400 hover:bg-cyan-900/40 transition-colors cursor-pointer"
+              id="watch-intro-btn"
+              onClick={onWatchIntro}
+              className="font-display text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-[#9c9484] hover:text-[#e5dcc8] transition-colors cursor-pointer"
             >
-              <BookOpen className="h-3.5 w-3.5 text-cyan-400" />
-              <span>How to Play</span>
+              WATCH INTRO
             </button>
-
-            {onWatchIntro && (
-              <button
-                type="button"
-                id="watch-intro-btn"
-                onClick={onWatchIntro}
-                className="inline-flex items-center gap-1.5 rounded-sm border border-[#323a47] bg-[#0b0d10] px-3 py-2 font-display text-xs font-bold uppercase tracking-wider text-[#e6e2d8] hover:border-amber-500/60 hover:text-amber-300 transition-colors cursor-pointer"
-              >
-                <Film className="h-3.5 w-3.5 text-amber-500" />
-                <span>Watch Intro</span>
-              </button>
-            )}
-          </div>
+          )}
         </div>
+      </nav>
 
-        <form onSubmit={handleStart} className="mt-5 space-y-5">
-          {/* Mode & Tower Count Selector */}
+      {/* Atmospheric Watchtower & Barbed-Wire Skyline Hero Banner */}
+      <div className="relative w-full overflow-hidden border-b-2 border-[#35312b] bg-[#161411]">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1440 310"
+          preserveAspectRatio="xMidYMax slice"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          <defs>
+            <linearGradient id="zineSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#12110f" />
+              <stop offset="58%" stopColor="#1e1a15" />
+              <stop offset="88%" stopColor="#3b2114" />
+              <stop offset="100%" stopColor="#1c1a17" />
+            </linearGradient>
+            <radialGradient id="ochreHorizon" cx="50%" cy="92%" r="58%">
+              <stop offset="0%" stopColor="#c86d1f" stopOpacity="0.34" />
+              <stop offset="55%" stopColor="#9b1c1c" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="#12110f" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+
+          <rect width="1440" height="310" fill="url(#zineSky)" />
+          <rect width="1440" height="310" fill="url(#ochreHorizon)" />
+
+          {/* Drifting Ash Particles */}
+          {ASH_PARTICLES.map((p, i) => (
+            <circle
+              key={i}
+              cx={p.cx}
+              cy={p.cy}
+              r={p.r}
+              fill={i % 3 === 0 ? '#c86d1f' : '#9c9484'}
+              className="animate-ember-drift"
+              style={{ animationDelay: p.delay, animationDuration: p.dur }}
+            />
+          ))}
+
+          {/* Distant Ruined Skyline & Weathered Watchtower Silhouette */}
+          <path
+            d="M0 310 L0 230 L68 230 L68 205 L118 205 L118 242 L205 242 L222 152 L228 74 L208 54 L318 54 L298 74 L304 152 L322 242 L465 242 L465 215 L535 215 L535 248 L910 248 L910 218 L975 218 L975 245 L1120 245 L1136 164 L1142 96 L1124 78 L1224 78 L1206 96 L1212 164 L1228 245 L1345 245 L1345 212 L1440 212 L1440 310 Z"
+            fill="#0d0c0a"
+          />
+          {/* Watchtower Interior Slits */}
+          <rect x="234" y="63" width="22" height="5" fill="#c86d1f" opacity="0.8" />
+          <rect x="270" y="63" width="22" height="5" fill="#c86d1f" opacity="0.8" />
+          <rect x="1150" y="86" width="18" height="4" fill="#c86d1f" opacity="0.55" />
+          <rect x="1182" y="86" width="18" height="4" fill="#c86d1f" opacity="0.55" />
+
+          {/* Perimeter Barbed-Wire Strands Along Lower Skyline */}
+          <g stroke="#35312b" strokeWidth="1.6" fill="none" opacity="0.9">
+            <path d="M0 282 Q120 272 240 284 T480 282 T720 285 T960 280 T1200 284 T1440 281" />
+            <path d="M0 294 Q140 286 280 295 T560 292 T840 296 T1120 291 T1440 294" />
+            {[95, 225, 365, 515, 675, 835, 995, 1145, 1305].map((x) => (
+              <path
+                key={x}
+                d={`M${x - 4} 278 L${x + 4} 288 M${x + 4} 278 L${x - 4} 288`}
+                stroke="#575046"
+                strokeWidth="1.4"
+              />
+            ))}
+          </g>
+        </svg>
+
+        {/* Stacked Mobile-First Hero Title Block */}
+        <div className="relative z-10 mx-auto flex w-full max-w-2xl flex-col items-start px-4 py-8 sm:px-6 sm:py-11">
+          <span className="font-mono-num text-[11px] font-bold uppercase tracking-[0.25em] text-[#c86d1f]">
+            SURVIVAL DECKBUILDER // 10 NIGHTS TO EXTRACTION
+          </span>
+
+          <h1 className="mt-1.5 font-display text-5xl sm:text-6xl font-bold uppercase tracking-[-0.02em] text-[#e5dcc8] leading-[0.95] drop-shadow-[3px_3px_0px_#000]">
+            LAST BASTION
+          </h1>
+
+          {/* Distressed Crimson / Ochre Underline Slash */}
+          <div className="mt-2.5 flex items-center gap-1.5 w-full max-w-[260px]">
+            <div className="h-1.5 flex-1 bg-[#9b1c1c]" />
+            <div className="h-1.5 w-14 bg-[#c86d1f]" />
+            <div className="h-1.5 w-4 bg-[#e5dcc8]/70" />
+          </div>
+
+          <p className="mt-3 font-typewriter text-xs sm:text-sm leading-relaxed text-[#e5dcc8]/90 max-w-lg">
+            Scavenge the ruins by day. Hold the concrete wall by night. Survive ten nights until the extraction chopper clears the ridge.
+          </p>
+        </div>
+      </div>
+
+      {/* Tactile Dossier Deployment Panel */}
+      <div className="relative z-10 mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-6 sm:px-6 sm:py-8">
+        <form
+          onSubmit={handleStart}
+          className="w-full rounded-none border-2 border-[#35312b] bg-[#1c1a17] p-4 sm:p-6 shadow-[4px_4px_0px_#000] space-y-5"
+        >
+          {/* Stamped Military Metal Mode Tabs (SOLO | 2P | 3P | 4P) */}
           <div>
-            <label className="block font-display text-xs font-bold uppercase tracking-[0.14em] text-slate-300 mb-2">
-              Select Mission Mode
-            </label>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {([1, 2, 3, 4] as const).map((count) => {
+            <p className="font-display text-xs font-bold uppercase tracking-[0.18em] text-[#9c9484] mb-2">
+              01 // GARRISON ROSTER
+            </p>
+            <div
+              role="radiogroup"
+              aria-label="Select Mission Mode"
+              className="grid grid-cols-4 border-2 border-[#35312b] bg-[#12110f]"
+            >
+              {([1, 2, 3, 4] as const).map((count, idx) => {
                 const selected = playerCount === count;
-                const isSolo = count === 1;
+                const label = count === 1 ? 'SOLO' : `${count}P`;
                 return (
                   <button
                     key={count}
                     type="button"
                     id={`mode-select-${count}p`}
+                    role="radio"
+                    aria-checked={selected}
                     onClick={() => setPlayerCount(count)}
-                    className={`flex flex-col items-center justify-center rounded-sm border p-3 text-center transition-all cursor-pointer ${
+                    className={`py-2.5 text-center font-display text-sm sm:text-base font-bold uppercase tracking-[0.12em] transition-colors cursor-pointer ${
+                      idx > 0 ? 'border-l-2 border-[#35312b]' : ''
+                    } ${
                       selected
-                        ? isSolo
-                          ? 'border-amber-500 bg-amber-600/15 text-amber-200'
-                          : 'border-cyan-500 bg-cyan-600/15 text-cyan-200'
-                        : 'border-[#262c36] bg-[#0b0d10]/85 text-slate-400 hover:border-[#3c4657] hover:text-[#e6e2d8]'
+                        ? 'bg-[#c86d1f] text-[#12110f]'
+                        : 'bg-[#12110f] text-[#9c9484] hover:bg-[#24211d] hover:text-[#e5dcc8]'
                     }`}
                   >
-                    {isSolo ? (
-                      <User className="h-4 w-4 mb-1" />
-                    ) : (
-                      <Users className="h-4 w-4 mb-1" />
-                    )}
-                    <span className="font-display text-base font-bold uppercase tracking-wider leading-tight">
-                      {isSolo ? 'Solo' : `${count}P Co-op`}
-                    </span>
-                    <span className="font-mono-num mt-0.5 text-[10px] opacity-80">
-                      {count} Tower{count > 1 ? 's' : ''}
-                    </span>
+                    {label}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Editable Defender Names with Clear TOWER 1..4 Badges */}
+          {/* Single Compact Stamped Briefing Strip (Replaces 4 SaaS KPI Boxes) */}
+          <div
+            id="mission-briefing-strip"
+            className="border-y-2 border-[#35312b] bg-[#12110f] px-3 py-2.5 text-center font-mono-num text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-[#e5dcc8]"
+          >
+            <span>
+              {playerCount} TOWER{playerCount > 1 ? 'S' : ''} (15 HP)
+            </span>
+            <span className="mx-2 text-[#c86d1f]">//</span>
+            <span>{scavengeCards} SCAVENGE CARDS</span>
+            <span className="mx-2 text-[#c86d1f]">//</span>
+            <span className="text-[#d9534f]">
+              {apexCount} APEX BOSS{apexCount > 1 ? 'ES' : ''}
+            </span>
+          </div>
+
+          {/* Stamped Dog-Tag / Dossier Callsign Lines */}
           <div>
-            <label className="block font-display text-xs font-bold uppercase tracking-[0.14em] text-slate-300 mb-2">
-              {playerCount === 1
-                ? 'Tower Defender'
-                : 'Tower Defenders (Adjacent Seat Order)'}
-            </label>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <p className="font-display text-xs font-bold uppercase tracking-[0.18em] text-[#9c9484] mb-2">
+              02 // DEFENDER CALLSIGN{playerCount > 1 ? 'S' : ''}
+            </p>
+            <div className="space-y-2">
               {Array.from({ length: playerCount }, (_, idx) => (
-                <div
+                <label
                   key={idx}
-                  className="flex items-center gap-2 rounded-sm border border-[#262c36] bg-[#0b0d10] px-2.5 py-2 focus-within:border-amber-500/60"
+                  className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 border-2 border-[#35312b] bg-[#12110f] px-3 py-2 focus-within:border-[#c86d1f]"
                 >
-                  <span className="font-mono-num shrink-0 rounded-sm border border-amber-600/35 bg-amber-950/40 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-400">
-                    TOWER {idx + 1}
+                  <span className="font-mono-num shrink-0 text-[11px] font-bold uppercase tracking-widest text-[#c86d1f]">
+                    TOWER {idx + 1} CALLSIGN:
                   </span>
                   <input
                     type="text"
@@ -207,80 +246,39 @@ export function SetupScreen({ onWatchIntro }: SetupScreenProps) {
                     maxLength={20}
                     placeholder={DEFAULT_NAMES[idx]}
                     onChange={(e) => handleNameChange(idx, e.target.value)}
-                    className="w-full bg-transparent text-sm font-medium text-[#e6e2d8] placeholder:text-zinc-600 focus:outline-none"
+                    className="w-full bg-transparent font-typewriter text-sm text-[#e5dcc8] placeholder:text-[#5c564c] focus:outline-none"
                   />
-                </div>
+                </label>
               ))}
             </div>
             {playerCount > 1 && (
-              <p className="mt-1.5 text-[11px] text-slate-400">
-                Adjacent towers (TOWER 1 &harr; TOWER 2
+              <p className="mt-2 font-typewriter text-[11px] text-[#9c9484]">
+                Adjacent order: TOWER 1 &harr; TOWER 2
                 {playerCount >= 3 ? ' ↔ TOWER 3' : ''}
-                {playerCount === 4 ? ' ↔ TOWER 4' : ''}) can support each other with cross-lane weapons and medics.
+                {playerCount === 4 ? ' ↔ TOWER 4' : ''} for cross-lane fire &amp; medics.
               </p>
             )}
           </div>
 
-          {/* Plain-English Mission Info Cards */}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <div className="rounded-sm border border-[#262c36] bg-[#0b0d10]/90 p-2.5">
-              <div className="flex items-center gap-1.5 font-mono-num text-[10px] font-semibold uppercase tracking-wider text-amber-400">
-                <Flag className="h-3 w-3" />
-                OBJECTIVE
-              </div>
-              <p className="mt-1 font-display text-sm font-bold uppercase tracking-wide text-[#e6e2d8]">
-                Survive 10 Nights
-              </p>
-            </div>
-
-            <div className="rounded-sm border border-[#262c36] bg-[#0b0d10]/90 p-2.5">
-              <div className="flex items-center gap-1.5 font-mono-num text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
-                <Shield className="h-3 w-3" />
-                DEFENSE
-              </div>
-              <p className="mt-1 font-mono-num text-xs font-semibold text-[#e6e2d8]">
-                {playerCount} Tower{playerCount > 1 ? 's' : ''} (15 HP)
-              </p>
-            </div>
-
-            <div className="rounded-sm border border-[#262c36] bg-[#0b0d10]/90 p-2.5">
-              <div className="flex items-center gap-1.5 font-mono-num text-[10px] font-semibold uppercase tracking-wider text-cyan-400">
-                <Compass className="h-3 w-3" />
-                SCAVENGE DECK
-              </div>
-              <p className="mt-1 font-mono-num text-xs font-semibold text-[#e6e2d8]">
-                {scavengeCards} Cards
-              </p>
-            </div>
-
-            <div className="rounded-sm border border-[#262c36] bg-[#0b0d10]/90 p-2.5">
-              <div className="flex items-center gap-1.5 font-mono-num text-[10px] font-semibold uppercase tracking-wider text-red-400">
-                <Skull className="h-3 w-3" />
-                FINAL THREAT
-              </div>
-              <p className="mt-1 font-mono-num text-xs font-semibold text-[#e6e2d8]">
-                {apexCount} Apex Boss{apexCount > 1 ? 'es' : ''}
-              </p>
-            </div>
-          </div>
-
+          {/* Heavy Stamped Deploy CTA with Hazard-Stripe Left Edge */}
           <button
             type="submit"
             id="start-mission-btn"
-            className="w-full inline-flex items-center justify-center gap-2 rounded-sm bg-amber-600 px-6 py-3 font-display text-lg font-extrabold uppercase tracking-[0.12em] text-zinc-950 hover:bg-amber-500 active:scale-[0.99] transition-all cursor-pointer shadow-lg"
+            className="group relative flex w-full items-center justify-center overflow-hidden rounded-none border-2 border-[#000] bg-[#c86d1f] pl-5 pr-4 py-3.5 font-display text-lg sm:text-xl font-bold uppercase tracking-[0.14em] text-[#12110f] shadow-[4px_4px_0px_#000] hover:bg-[#d97b29] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0px_#000] transition-all cursor-pointer"
           >
-            <Play className="h-4 w-4 fill-current" />
+            <span
+              aria-hidden="true"
+              className="absolute inset-y-0 left-0 w-3.5 hazard-stripes border-r-2 border-[#12110f]"
+            />
             <span>
-              Start{' '}
-              {playerCount === 1
-                ? 'Solo Mission'
-                : `${playerCount}-Player Co-op Mission`}
+              DEPLOY TO SECTOR 09
+              {playerCount > 1 ? ` (${playerCount}P CO-OP)` : ''}
             </span>
           </button>
         </form>
       </div>
 
-      {/* Quick-Reference Field Manual Modal opened via HOW TO PLAY */}
+      {/* Weathered Survival Field Manual Modal */}
       <RulesModal open={manualOpen} onClose={() => setManualOpen(false)} />
     </main>
   );

@@ -52,17 +52,17 @@ export function getTimingBadge(timing: CardTiming): {
     case 'DAY':
       return {
         label: 'DAY',
-        className: 'bg-amber-500/15 text-amber-300 border border-amber-500/30',
+        className: 'bg-[#c86d1f] text-[#12110f]',
       };
     case 'NIGHT':
       return {
         label: 'NIGHT',
-        className: 'bg-rose-500/15 text-rose-300 border border-rose-500/30',
+        className: 'bg-[#9b1c1c] text-[#e5dcc8]',
       };
     case 'DAY_OR_NIGHT':
       return {
         label: 'BOTH',
-        className: 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30',
+        className: 'bg-[#4d5d42] text-[#e5dcc8]',
       };
   }
 }
@@ -73,17 +73,17 @@ export function getCategoryLabel(category: CardCategory): {
 } {
   switch (category) {
     case 'ALLY':
-      return { label: 'Ally', className: 'text-emerald-400' };
+      return { label: 'Ally', className: 'text-[#9db384]' };
     case 'WEAPON':
-      return { label: 'Weapon', className: 'text-rose-400' };
+      return { label: 'Weapon', className: 'text-[#d9534f]' };
     case 'BARRICADE':
-      return { label: 'Barricade', className: 'text-amber-400' };
+      return { label: 'Barricade', className: 'text-[#c86d1f]' };
     case 'TRAP':
-      return { label: 'Trap', className: 'text-amber-300' };
+      return { label: 'Trap', className: 'text-[#c86d1f]' };
     case 'PERMANENT_DEFENSE':
-      return { label: 'Defense', className: 'text-cyan-400' };
+      return { label: 'Defense', className: 'text-[#e5dcc8]' };
     case 'PROVISION':
-      return { label: 'Provision', className: 'text-slate-300' };
+      return { label: 'Provision', className: 'text-[#9c9484]' };
   }
 }
 
@@ -95,93 +95,93 @@ export function getKeywordBadge(
   if (stripped) {
     return {
       label: `${keyword} (STRIPPED)`,
-      className: 'bg-zinc-800 text-zinc-500 line-through border border-zinc-700',
-      tooltip: 'Stripped by Searchlights.',
+      className: 'bg-[#12110f] text-[#5c564c] line-through border border-[#35312b]',
+      tooltip: 'Stripped for the Night.',
     };
   }
   switch (keyword) {
     case 'ARMOR':
       return {
         label: `Armor ${armorValue ?? 1}`,
-        className: 'bg-slate-700/80 text-slate-200 border border-slate-500/40',
+        className: 'bg-[#2a2722] text-[#e5dcc8] border border-[#5c5549]',
         tooltip: `Reduces each incoming hit by ${armorValue ?? 1} (ignored by Hunting Rifle or Searchlights).`,
       };
     case 'AMBUSH':
       return {
         label: 'Ambush',
-        className: 'bg-amber-500/15 text-amber-300 border border-amber-500/30',
-        tooltip: 'Ignores placed Traps.',
+        className: 'bg-[#2d2013] text-[#c86d1f] border border-[#c86d1f]',
+        tooltip: 'Ignores placed Traps unless stripped by Searchlights or Flare.',
       };
     case 'ACID':
       return {
         label: 'Acid',
-        className: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30',
+        className: 'bg-[#262d21] text-[#9db384] border border-[#4d5d42]',
         tooltip: 'Bypasses Barricades and hits Tower HP directly.',
       };
     case 'ALERT':
       return {
         label: 'Alert',
-        className: 'bg-rose-500/15 text-rose-300 border border-rose-500/30',
+        className: 'bg-[#2e1414] text-[#d9534f] border border-[#9b1c1c]',
         tooltip: 'Summons reinforcements at Dusk.',
       };
     case 'BREACH':
       return {
         label: 'Breach',
-        className: 'bg-rose-600/20 text-rose-300 border border-rose-500/40',
+        className: 'bg-[#9b1c1c]/35 text-[#e5dcc8] border border-[#9b1c1c]',
         tooltip: 'Destroys remaining Barricade after hitting.',
       };
     case 'VOLATILE':
       return {
         label: 'Volatile',
-        className: 'bg-orange-500/20 text-orange-300 border border-orange-500/40',
+        className: 'bg-[#c86d1f]/25 text-[#e5dcc8] border border-[#c86d1f]',
         tooltip: 'Explodes on death, dealing splash damage.',
       };
     case 'RELENTLESS':
       return {
         label: 'Relentless',
-        className: 'bg-rose-600/25 text-rose-200 border border-rose-500/50',
+        className: 'bg-[#9b1c1c] text-[#e5dcc8] border border-[#000]',
         tooltip: 'Ignores Traps and destroys Barricade after hitting.',
       };
     case 'TRAP_IMMUNE':
       return {
         label: 'Trap Immune',
-        className: 'bg-amber-600/20 text-amber-200 border border-amber-500/40',
+        className: 'bg-[#2d2013] text-[#e5dcc8] border border-[#c86d1f]',
         tooltip: 'Completely immune to Traps.',
       };
     case 'DOUBLE_BARRICADE_DAMAGE':
       return {
         label: '2x Barricade',
-        className: 'bg-rose-600/20 text-rose-200 border border-rose-500/40',
+        className: 'bg-[#9b1c1c]/35 text-[#e5dcc8] border border-[#9b1c1c]',
         tooltip: 'Deals double damage to Barricades.',
       };
     case 'DOUBLE_STRIKE':
       return {
         label: '2x Strike',
-        className: 'bg-rose-600/25 text-rose-200 border border-rose-500/50',
+        className: 'bg-[#9b1c1c] text-[#e5dcc8]',
         tooltip: 'Attacks twice during Horde Strike.',
       };
     case 'EARTHSHAKER':
       return {
         label: 'Earthshaker',
-        className: 'bg-rose-700/30 text-rose-100 border border-rose-400/50',
+        className: 'bg-[#9b1c1c] text-[#e5dcc8]',
         tooltip: 'Deals damage to ALL active Towers.',
       };
     case 'GLOBAL_TARGETABLE':
       return {
         label: 'Global Target',
-        className: 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30',
+        className: 'bg-[#4d5d42] text-[#e5dcc8]',
         tooltip: 'Any player can attack this Apex from any lane.',
       };
     case 'BLOCK_ADJACENT_TARGETING':
       return {
         label: 'Jams Lanes',
-        className: 'bg-rose-500/20 text-rose-300 border border-rose-500/40',
+        className: 'bg-[#9b1c1c]/40 text-[#e5dcc8] border border-[#9b1c1c]',
         tooltip: 'Blocks adjacent-lane targeting while alive.',
       };
     case 'BLOCK_HEALING':
       return {
         label: 'Anti-Heal',
-        className: 'bg-rose-600/25 text-rose-200 border border-rose-500/50',
+        className: 'bg-[#9b1c1c] text-[#e5dcc8]',
         tooltip: 'Blocks Tower healing and damage prevention while alive.',
       };
   }

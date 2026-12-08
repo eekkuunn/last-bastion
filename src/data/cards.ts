@@ -274,7 +274,7 @@ export const CARDS: Record<CardId, CardDef> = {
     category: 'PERMANENT_DEFENSE',
     timing: 'DAY',
     pool: 'MARKET',
-    cost: 6,
+    cost: 8,
     isStarter: false,
     isStaple: false,
     canScavenge: false,

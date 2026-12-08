@@ -69,16 +69,16 @@ export function ZombieCard({
       style={dealStyle}
       className={`group relative flex ${
         isMultiTower ? 'w-44' : 'w-48'
-      } shrink-0 flex-col justify-between overflow-visible rounded-sm border p-2 text-left transition-all ${motionAnimClass} ${
+      } shrink-0 flex-col justify-between overflow-visible rounded-none border-2 p-2 text-left transition-all shadow-[3px_3px_0px_#000] ${motionAnimClass} ${
         isDying
           ? ''
           : clickable
             ? isBehemothGlobal
-              ? 'border-cyan-400 bg-cyan-950/35 hover:bg-cyan-950/55 cursor-pointer'
-              : 'border-rose-500 bg-[#18141a] hover:bg-rose-950/45 hover:-translate-y-0.5 cursor-pointer'
+              ? 'border-[#c86d1f] bg-[#241b12] hover:bg-[#2d2216] cursor-pointer'
+              : 'border-[#9b1c1c] bg-[#211514] hover:bg-[#2d1918] hover:-translate-y-0.5 cursor-pointer'
             : isApex
-              ? 'border-rose-600/60 bg-[#171216] cursor-default'
-              : 'border-[#2a313d] bg-[#13161b] cursor-default'
+              ? 'border-[#9b1c1c] bg-[#1e1414] cursor-default'
+              : 'border-[#35312b] bg-[#1c1a17] cursor-default'
       }`}
     >
       {/* Combat Hit VFX Overlays */}
@@ -88,7 +88,6 @@ export function ZombieCard({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-30 overflow-visible"
         >
-          {/* MELEE: Bright Diagonal Slash Streak */}
           {hitVfx.vfxType === 'MELEE' && (
             <svg
               viewBox="0 0 120 100"
@@ -99,18 +98,18 @@ export function ZombieCard({
                 y1="10"
                 x2="106"
                 y2="90"
-                stroke="#f8fafc"
+                stroke="#e5dcc8"
                 strokeWidth="5"
                 strokeLinecap="round"
                 className="animate-melee-slash"
-                style={{ filter: 'drop-shadow(0 0 6px #f59e0b)' }}
+                style={{ filter: 'drop-shadow(0 0 6px #c86d1f)' }}
               />
               <line
                 x1="18"
                 y1="14"
                 x2="102"
                 y2="86"
-                stroke="#fbbf24"
+                stroke="#c86d1f"
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 className="animate-melee-slash"
@@ -118,31 +117,28 @@ export function ZombieCard({
             </svg>
           )}
 
-          {/* FIREARM / TURRET: Muzzle Flash + Crosshair Reticle Burst */}
           {hitVfx.vfxType === 'FIREARM' && (
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="animate-gunshot-flash relative flex h-16 w-16 items-center justify-center rounded-full bg-amber-400/25 ring-2 ring-amber-300/80 shadow-[0_0_24px_rgba(251,191,36,0.75)]">
-                <Crosshair className="h-9 w-9 text-amber-100" />
+              <div className="animate-gunshot-flash relative flex h-16 w-16 items-center justify-center rounded-full bg-[#c86d1f]/30 ring-2 ring-[#c86d1f]">
+                <Crosshair className="h-9 w-9 text-[#e5dcc8]" />
               </div>
             </div>
           )}
 
-          {/* FIRE / EXPLOSIVE: Expanding Shockwave Ring + Scorch Glow */}
           {hitVfx.vfxType === 'EXPLOSIVE' && (
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="animate-explosion-ring h-20 w-20 rounded-full border-4 border-amber-400 bg-rose-600/35 shadow-[0_0_30px_rgba(244,63,94,0.85)]" />
+              <div className="animate-explosion-ring h-20 w-20 rounded-full border-4 border-[#c86d1f] bg-[#9b1c1c]/45" />
             </div>
           )}
 
-          {/* Floating Damage / Armor / Killed Number */}
           <div className="animate-float-dmg absolute left-1/2 top-2 z-40 whitespace-nowrap">
             <span
-              className={`font-display rounded-sm border px-1.5 py-0.5 text-sm font-extrabold uppercase tracking-wider shadow-lg ${
+              className={`font-display rounded-none border-2 px-1.5 py-0.5 text-sm font-bold uppercase tracking-wider shadow-[2px_2px_0px_#000] ${
                 hitVfx.floatingText === 'ARMOR'
-                  ? 'border-slate-400 bg-slate-900/95 text-slate-200'
+                  ? 'border-[#9c9484] bg-[#1c1a17] text-[#e5dcc8]'
                   : hitVfx.isKilled
-                    ? 'border-rose-400 bg-rose-950/95 text-rose-200'
-                    : 'border-amber-400 bg-zinc-950/95 text-amber-300'
+                    ? 'border-[#000] bg-[#9b1c1c] text-[#e5dcc8]'
+                    : 'border-[#000] bg-[#c86d1f] text-[#12110f]'
               }`}
             >
               {hitVfx.floatingText}
@@ -151,53 +147,52 @@ export function ZombieCard({
         </div>
       )}
 
-      {/* Red Death Flash Overlay */}
       {isDying && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-20 rounded-sm bg-rose-600/30 ring-2 ring-rose-500/80"
+          className="pointer-events-none absolute inset-0 z-20 bg-[#9b1c1c]/35 ring-2 ring-[#9b1c1c]"
         />
       )}
 
       <div>
         <div className="flex items-center justify-between gap-1">
           <span
-            className={`rounded-sm px-1.5 py-0.5 font-mono-num text-[9px] font-bold uppercase tracking-wider ${
+            className={`px-1.5 py-0.5 font-mono-num text-[9px] font-bold uppercase tracking-wider ${
               isApex
-                ? 'bg-rose-700/35 text-rose-200 border border-rose-500/50'
+                ? 'bg-[#9b1c1c] text-[#e5dcc8]'
                 : def.tier === 3
-                  ? 'bg-rose-600/20 text-rose-300'
+                  ? 'bg-[#9b1c1c]/35 text-[#e5dcc8] border border-[#9b1c1c]'
                   : def.tier === 2
-                    ? 'bg-amber-600/20 text-amber-300'
-                    : 'bg-[#1f252f] text-slate-300'
+                    ? 'bg-[#c86d1f]/30 text-[#e5dcc8] border border-[#c86d1f]'
+                    : 'bg-[#12110f] text-[#9c9484] border border-[#35312b]'
             }`}
           >
             {isApex ? 'APEX' : `T${def.tier}`}
           </span>
           {index === 0 && !isDying && (
-            <span className="font-display text-[9px] font-bold uppercase tracking-widest text-cyan-400">
-              Lead
+            <span className="font-display text-[9px] font-bold uppercase tracking-widest text-[#c86d1f]">
+              LEAD
             </span>
           )}
         </div>
 
-        <h3 className="mt-1 font-display text-sm font-extrabold uppercase tracking-wide text-[#e6e2d8] truncate">
+        <h3 className="mt-1 font-display text-sm font-bold uppercase tracking-wide text-[#e5dcc8] truncate">
           {def.name}
         </h3>
 
         <div className="mt-1 flex items-center gap-1 font-mono-num text-[10px] font-bold">
-          <span className="rounded-sm bg-[#0b0d10] border border-[#262c36] px-1.5 py-0.5 text-emerald-300">
+          <span className="bg-[#12110f] border border-[#35312b] px-1.5 py-0.5 text-[#9db384]">
             HP {isDying ? 0 : zombie.currentHp}/{zombie.maxHp}
           </span>
-          <span className="rounded-sm bg-[#0b0d10] border border-[#262c36] px-1.5 py-0.5 text-rose-300">
+          <span className="bg-[#12110f] border border-[#35312b] px-1.5 py-0.5 text-[#d9534f]">
             DMG {effectiveDmg}
             {def.attackCount > 1 ? `×${def.attackCount}` : ''}
           </span>
         </div>
 
-        <div className="mt-1 h-1 w-full overflow-hidden bg-[#0b0d10]">
+        <div className="mt-1 h-1.5 w-full overflow-hidden bg-[#12110f] border border-[#35312b]">
           <div
-            className="h-full bg-rose-600 transition-all duration-200"
+            className="h-full bg-[#9b1c1c] transition-all duration-200"
             style={{ width: `${isDying ? 0 : zHpPct}%` }}
           />
         </div>
@@ -213,7 +208,7 @@ export function ZombieCard({
                 <span
                   key={kw}
                   title={badge.tooltip}
-                  className={`rounded-sm px-1 py-0.5 text-[9px] font-bold uppercase ${badge.className}`}
+                  className={`rounded-none px-1 py-0.5 font-mono-num text-[9px] font-bold uppercase ${badge.className}`}
                 >
                   {badge.label}
                 </span>
@@ -223,22 +218,22 @@ export function ZombieCard({
         )}
       </div>
 
-      <div className="mt-1.5 pt-1 border-t border-[#262c36]">
+      <div className="mt-1.5 pt-1 border-t border-[#35312b]">
         {clickable && !isDying ? (
-          <span className="inline-flex items-center gap-1 font-display text-[11px] font-extrabold uppercase tracking-wider text-rose-300">
+          <span className="inline-flex items-center gap-1 font-display text-[11px] font-bold uppercase tracking-wider text-[#c86d1f]">
             {isBehemothGlobal ? (
-              <RadioTower className="h-3 w-3 text-cyan-300" />
+              <RadioTower className="h-3 w-3" />
             ) : (
               <Crosshair className="h-3 w-3" />
             )}
             {pendingAction?.type === 'SEARCHLIGHTS'
-              ? 'Strip Keywords'
+              ? 'STRIP KEYWORDS'
               : isBehemothGlobal
-                ? 'Global Attack'
-                : 'Attack'}
+                ? 'GLOBAL ATTACK'
+                : 'ENGAGE TARGET'}
           </span>
         ) : (
-          <p className="text-[10px] leading-tight text-slate-400 line-clamp-2">
+          <p className="font-typewriter text-[10px] leading-tight text-[#9c9484] line-clamp-2">
             {def.description}
           </p>
         )}

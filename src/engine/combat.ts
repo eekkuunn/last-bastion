@@ -1,4 +1,5 @@
 import { CARDS } from '../data/cards';
+import { FLARE_SHELL_COST } from '../data/upgrades';
 import { ZOMBIES } from '../data/zombies';
 import type {
   CardInstance,
@@ -600,10 +601,11 @@ export function useSearchlights(
   return next;
 }
 
-/** Use the Shared Compound Flare Launcher once per Night to deal 2 DMG to all zombies in 1 lane. */
+/** Use the Shared Compound Flare Launcher once per Night (-2 Scrap) to deal 2 DMG to all zombies in 1 lane & strip Ambush. */
 export function useFlareLauncher(
   state: GameState,
   targetPlayerId: string,
+  payerPlayerId?: string,
 ): GameState {
   if (state.phase !== 'NIGHT') return state;
 
@@ -614,14 +616,25 @@ export function useFlareLauncher(
   const targetPlayer = getPlayerById(next, targetPlayerId);
   if (!targetPlayer || targetPlayer.tower.fallen) return state;
 
+  const payer = payerPlayerId
+    ? getPlayerById(next, payerPlayerId)
+    : (next.players[next.activePlayerIndex] ?? targetPlayer);
+  if (!payer || payer.scrap < FLARE_SHELL_COST) return state;
+
+  payer.scrap -= FLARE_SHELL_COST;
   next.compound.flareLauncherUsedTonight = true;
-  const zombieIds = targetPlayer.tower.lane
-    .filter((z) => z.currentHp > 0)
-    .map((z) => z.instanceId);
+
+  const liveZombies = targetPlayer.tower.lane.filter((z) => z.currentHp > 0);
+  const zombieIds = liveZombies.map((z) => z.instanceId);
+
+  // Flare illumination strips Ambush/stealth from every zombie in the target lane.
+  for (const z of liveZombies) {
+    z.ambushStripped = true;
+  }
 
   appendLog(
     next,
-    `Team fired the Compound Flare Launcher into ${targetPlayer.name}'s lane (2 DMG to ${zombieIds.length} zombie(s))!`,
+    `${payer.name} spent ${FLARE_SHELL_COST} Scrap to fire a Flare Shell into ${targetPlayer.name}'s lane (2 DMG to ${zombieIds.length} zombie(s) & Ambush stripped)!`,
   );
 
   for (const zId of zombieIds) {

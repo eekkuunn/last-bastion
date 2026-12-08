@@ -375,9 +375,37 @@ export interface WaveDraws {
 export interface WaveConfig {
   night: number;
   name: string;
+  /** Guaranteed hostiles spawned per active Tower before random tier draws. */
+  guaranteedSpawns?: readonly ZombieId[];
   drawsPerTower: WaveDraws;
   spawnApex: boolean;
+  /** Compact Dusk Threat Forecast banner shown during the Day phase. */
+  threatTag: string;
   description: string;
+}
+
+export interface CycleStats {
+  cycle: number;
+  zombiesKilled: number;
+  scrapEarned: number;
+  scrapSpent: number;
+  towerDamageTaken: number;
+  barricadeDamageBlocked: number;
+  scavengersReturned: number;
+  scavengersLost: number;
+  upgradesBuilt: string[];
+}
+
+export interface CampaignTotals {
+  completedCycles: number;
+  zombiesKilled: number;
+  scrapEarned: number;
+  scrapSpent: number;
+  towerDamageTaken: number;
+  barricadeDamageBlocked: number;
+  scavengersReturned: number;
+  scavengersLost: number;
+  upgradesBuilt: string[];
 }
 
 // ============================================================================
@@ -462,6 +490,8 @@ export type CompoundBuildingEffect =
   | {
       type: 'TEAM_FLARE_AOE_ONCE_PER_NIGHT';
       damage: number;
+      scrapCost: number;
+      stripsAmbush: boolean;
     };
 
 export interface CompoundBuildingDef {

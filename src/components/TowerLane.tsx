@@ -14,8 +14,12 @@ import {
   Zap,
 } from 'lucide-react';
 import { CARDS } from '../data/cards';
-import { MAX_TOWER_UPGRADES, TOWER_UPGRADES } from '../data/upgrades';
-import { ZOMBIES } from '../data/zombies';
+import {
+  FLARE_SHELL_COST,
+  MAX_TOWER_UPGRADES,
+  TOWER_UPGRADES,
+} from '../data/upgrades';
+import { ZOMBIES, getWaveForNight } from '../data/zombies';
 import { useGameStore } from '../engine/store';
 import type { PlayerState, ZombieInstance } from '../engine/types';
 import {
@@ -71,17 +75,13 @@ export function TowerLane({
   const players = useGameStore((s) => s.players);
   const compound = useGameStore((s) => s.compound);
 
-  // Staggered Dusk deal-in order map: zombieInstanceId -> stagger index (0, 1, 2...)
   const [dealOrderMap, setDealOrderMap] = useState<Record<string, number>>({});
-  // Active hit VFX map: zombieInstanceId -> ZombieHitVfx
   const [hitVfxMap, setHitVfxMap] = useState<Record<string, ZombieHitVfx>>({});
-  // Briefly retained dying zombies so players see hit VFX + red shatter fade before removal
   const [dyingZombies, setDyingZombies] = useState<DyingZombieEntry[]>([]);
 
   const prevLaneRef = useRef<ZombieInstance[]>(towerOwner.tower.lane);
   const latestHitRef = useRef<Record<string, ZombieHitVfx>>({});
 
-  // Subscribe to Dusk spawns for staggered zombie deal-in animation (120ms apart)
   useEffect(() => {
     const timers: number[] = [];
     const unsub = subscribePhaseTransition((evt) => {
@@ -100,7 +100,6 @@ export function TowerLane({
     };
   }, []);
 
-  // Subscribe to Weapon/Trap/Turret/Flare hit VFX for this Tower's lane
   useEffect(() => {
     const timers: number[] = [];
     const unsub = subscribeZombieHit((evt) => {
@@ -132,7 +131,6 @@ export function TowerLane({
     };
   }, [towerOwner.id]);
 
-  // Retain killed zombies briefly (~360ms) so the red shatter death animation plays out cleanly
   useEffect(() => {
     const prevLane = prevLaneRef.current;
     const currLane = towerOwner.tower.lane;
@@ -183,15 +181,14 @@ export function TowerLane({
     ? players.find((p) => p.id === tower.hostPlayerId)
     : null;
 
-  // Render Fallen / EVACUATED Tower State
   if (tower.fallen) {
     return (
       <section
         id={`tower-card-${towerOwner.id}`}
-        className={`flex flex-col justify-between rounded-sm border p-3 transition-colors tactical-corners ${
+        className={`flex flex-col justify-between rounded-none border-2 p-3 shadow-[4px_4px_0px_#000] ${
           isActivePlayersTower
-            ? 'border-rose-600/55 bg-rose-950/20'
-            : 'border-[#262c36] bg-[#13161b]/70 opacity-85'
+            ? 'border-[#9b1c1c] bg-[#211514]'
+            : 'border-[#35312b] bg-[#1c1a17]/80 opacity-85'
         }`}
       >
         <div
@@ -200,13 +197,13 @@ export function TowerLane({
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="font-mono-num rounded-sm bg-[#1c2129] border border-[#2c3340] px-1.5 py-0.5 text-[10px] font-bold text-slate-400">
+              <span className="font-mono-num bg-[#12110f] border border-[#35312b] px-1.5 py-0.5 text-[10px] font-bold text-[#9c9484]">
                 T{towerOwner.seatIndex + 1}
               </span>
-              <h2 className="font-display text-sm font-extrabold uppercase tracking-wider text-zinc-300">
+              <h2 className="font-display text-sm font-bold uppercase tracking-wider text-[#e5dcc8]">
                 {towerOwner.name}
               </h2>
-              <span className="rounded-sm bg-rose-700/25 border border-rose-500/50 px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-rose-300">
+              <span className="bg-[#9b1c1c] px-1.5 py-0.5 font-display text-[10px] font-bold uppercase tracking-wider text-[#e5dcc8]">
                 EVACUATED
               </span>
             </div>
@@ -215,9 +212,9 @@ export function TowerLane({
               <button
                 type="button"
                 onClick={() => onSelectActivePlayer(towerOwner.seatIndex)}
-                className="rounded-sm border border-[#323a47] bg-[#191e26] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#e6e2d8] hover:border-amber-500/50 cursor-pointer"
+                className="border-2 border-[#35312b] bg-[#12110f] px-2 py-0.5 font-display text-[10px] font-bold uppercase tracking-wider text-[#e5dcc8] hover:border-[#c86d1f] cursor-pointer"
               >
-                Play Hand
+                PLAY HAND
               </button>
             )}
           </div>
@@ -233,9 +230,9 @@ export function TowerLane({
 
         <div
           data-tour={isTourTarget ? 'lane' : undefined}
-          className="mt-2 flex items-center justify-between border-t border-[#262c36] pt-2 font-mono-num text-[11px] text-slate-400"
+          className="mt-2 flex items-center justify-between border-t-2 border-[#35312b] pt-2 font-mono-num text-[11px] text-[#9c9484]"
         >
-          <span>Hand: {towerOwner.hand.length} cards</span>
+          <span>Hand: {towerOwner.hand.length}</span>
           <span>Scrap: {towerOwner.scrap}</span>
         </div>
       </section>
@@ -248,10 +245,10 @@ export function TowerLane({
   );
   const hpBarColor =
     hpPercent > 60
-      ? 'bg-emerald-500'
+      ? 'bg-[#4d5d42]'
       : hpPercent > 30
-        ? 'bg-amber-500'
-        : 'bg-rose-600';
+        ? 'bg-[#c86d1f]'
+        : 'bg-[#9b1c1c]';
 
   const isTargetingZombie =
     pendingAction?.type === 'TARGET_ZOMBIE' ||
@@ -307,33 +304,35 @@ export function TowerLane({
     players.some((p) => !p.tower.fallen && p.tower.lane.length > 0);
 
   const hasFlareLauncher = compound.buildings.includes('flare_launcher');
-  const canUseFlareLauncher =
+  const showSoloFlareBtn =
     !isMultiTower &&
     phase === 'NIGHT' &&
     hasFlareLauncher &&
     !compound.flareLauncherUsedTonight &&
     tower.lane.length > 0;
+  const canAffordFlare = activePlayer.scrap >= FLARE_SHELL_COST;
+
+  const tonightWave = getWaveForNight(round);
+  const isHighThreatWave = round === 4 || round >= 9;
 
   const hasVisibleLaneCards = tower.lane.length > 0 || dyingZombies.length > 0;
 
   return (
     <section
       id={`tower-card-${towerOwner.id}`}
-      className={`flex flex-col gap-2 rounded-sm border p-2.5 shadow-lg transition-all tactical-corners ${
-        !isMultiTower ? 'h-full min-h-0' : ''
+      className={`flex flex-col gap-2 rounded-none border-2 p-2.5 shadow-[4px_4px_0px_#000] transition-colors ${
+        !isMultiTower ? 'lg:h-full lg:min-h-0' : ''
       } ${
         isTowerValidForHeal
-          ? 'border-emerald-400 bg-emerald-950/20'
+          ? 'border-[#4d5d42] bg-[#1c2119]'
           : isLockedByHowler
-            ? 'border-rose-600/65 bg-rose-950/20'
+            ? 'border-[#9b1c1c] bg-[#211514]'
             : (isTargetingZombie && isLaneValidForTarget && tower.lane.length > 0) ||
                 isLaneValidForAoe
-              ? isAdjacentToOrigin
-                ? 'border-cyan-400 bg-cyan-950/20'
-                : 'border-rose-500/80 bg-rose-950/20'
+              ? 'border-[#c86d1f] bg-[#221a14]'
               : isActivePlayersTower && isMultiTower
-                ? 'border-amber-500/55 bg-[#13161b]/95'
-                : 'border-[#262c36] bg-[#13161b]/92'
+                ? 'border-[#c86d1f] bg-[#1c1a17]'
+                : 'border-[#35312b] bg-[#1c1a17]'
       }`}
     >
       {/* Top Fortification Block — Spotlight Target: "tower" */}
@@ -345,22 +344,22 @@ export function TowerLane({
           <div className="flex flex-wrap items-center gap-1.5">
             {isMultiTower && (
               <span
-                className={`font-mono-num rounded-sm px-1.5 py-0.5 text-[10px] font-bold ${
+                className={`font-mono-num px-1.5 py-0.5 text-[10px] font-bold ${
                   isActivePlayersTower
-                    ? 'bg-amber-500 text-zinc-950'
-                    : 'bg-[#1c2129] text-slate-300 border border-[#2c3340]'
+                    ? 'bg-[#c86d1f] text-[#12110f]'
+                    : 'bg-[#12110f] text-[#9c9484] border border-[#35312b]'
                 }`}
               >
                 T{towerOwner.seatIndex + 1}
               </span>
             )}
-            <h2 className="font-display text-sm font-extrabold uppercase tracking-wider text-[#e6e2d8]">
-              {isMultiTower ? `${towerOwner.name}'s Tower` : 'Bastion Tower'}
+            <h2 className="font-display text-sm sm:text-base font-bold uppercase tracking-wider text-[#e5dcc8]">
+              {isMultiTower ? `${towerOwner.name}'S TOWER` : 'BASTION TOWER'}
             </h2>
 
             {isMultiTower && isActivePlayersTower && (
-              <span className="rounded-sm bg-amber-600/20 border border-amber-500/45 px-1.5 py-0.5 font-display text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                Active
+              <span className="bg-[#c86d1f] px-1.5 py-0.5 font-display text-[10px] font-bold uppercase tracking-wider text-[#12110f]">
+                ACTIVE
               </span>
             )}
 
@@ -368,37 +367,37 @@ export function TowerLane({
               isAdjacentToOrigin &&
               !isLockedByHowler &&
               (isTargetingZombie || isLaneValidForAoe || isTowerValidForHeal) && (
-                <span className="rounded-sm bg-cyan-600/20 border border-cyan-500/50 px-1.5 py-0.5 font-display text-[10px] font-bold uppercase text-cyan-200">
-                  Adjacent In Range
+                <span className="bg-[#4d5d42] px-1.5 py-0.5 font-display text-[10px] font-bold uppercase text-[#e5dcc8]">
+                  ADJACENT IN RANGE
                 </span>
               )}
 
             {isLockedByHowler && (
-              <span className="inline-flex items-center gap-1 rounded-sm bg-rose-700/25 border border-rose-500/55 px-1.5 py-0.5 font-display text-[10px] font-bold uppercase text-rose-200">
+              <span className="inline-flex items-center gap-1 bg-[#9b1c1c] px-1.5 py-0.5 font-display text-[10px] font-bold uppercase text-[#e5dcc8]">
                 <Lock className="h-3 w-3" />
-                Howler Locked
+                HOWLER LOCKED
               </span>
             )}
 
             {hostedEvacuees.map((evac) => (
               <span
                 key={evac.id}
-                className="inline-flex items-center gap-1 rounded-sm bg-cyan-950/45 border border-cyan-500/45 px-1.5 py-0.5 text-[10px] font-bold text-cyan-200"
-                title={`${evac.name} evacuated here after their Tower fell`}
+                className="inline-flex items-center gap-1 border border-[#4d5d42] bg-[#12110f] px-1.5 py-0.5 text-[10px] font-bold text-[#9db384]"
               >
-                <Users className="h-3 w-3 text-cyan-400" />
-                Hosting: {evac.name}
+                <Users className="h-3 w-3" />
+                HOSTING: {evac.name}
               </span>
             ))}
 
             {towerOwner.pendingWeaponBoost > 0 && phase === 'NIGHT' && (
-              <span className="inline-flex items-center gap-1 rounded-sm bg-emerald-950/50 border border-emerald-500/40 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-emerald-300">
-                <Zap className="h-3 w-3" />+{towerOwner.pendingWeaponBoost} WPN
+              <span className="inline-flex items-center gap-1 border border-[#4d5d42] bg-[#4d5d42]/30 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-[#e5dcc8]">
+                <Zap className="h-3 w-3 text-[#c86d1f]" />+
+                {towerOwner.pendingWeaponBoost} WPN
               </span>
             )}
 
             {towerOwner.nextUpgradeCostReductionToday > 0 && phase === 'DAY' && (
-              <span className="inline-flex items-center gap-1 rounded-sm bg-cyan-950/50 border border-cyan-500/40 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-cyan-300">
+              <span className="inline-flex items-center gap-1 border border-[#c86d1f] bg-[#12110f] px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-[#c86d1f]">
                 <Wrench className="h-3 w-3" />-
                 {towerOwner.nextUpgradeCostReductionToday} UPG
               </span>
@@ -413,22 +412,26 @@ export function TowerLane({
                 <button
                   type="button"
                   onClick={() => onSelectActivePlayer(towerOwner.seatIndex)}
-                  className="rounded-sm border border-[#323a47] bg-[#191e26] px-2 py-0.5 font-display text-[10px] font-bold uppercase tracking-wider text-[#e6e2d8] hover:border-amber-500/50 cursor-pointer"
+                  className="border-2 border-[#35312b] bg-[#12110f] px-2 py-0.5 font-display text-[10px] font-bold uppercase tracking-wider text-[#e5dcc8] hover:border-[#c86d1f] cursor-pointer"
                 >
-                  Control
+                  CONTROL
                 </button>
               )}
 
             <div className="flex items-center gap-1 font-mono-num text-xs font-bold">
-              <Heart className="h-3.5 w-3.5 text-emerald-400" />
+              <Heart
+                className={`h-3.5 w-3.5 ${
+                  hpPercent <= 30 ? 'text-[#d9534f]' : 'text-[#9db384]'
+                }`}
+              />
               <span
                 className={
-                  hpPercent <= 30 ? 'text-rose-400' : 'text-emerald-300'
+                  hpPercent <= 30 ? 'text-[#d9534f]' : 'text-[#e5dcc8]'
                 }
               >
                 {tower.hp}
               </span>
-              <span className="text-slate-500">/{tower.maxHp}</span>
+              <span className="text-[#9c9484]">/{tower.maxHp}</span>
             </div>
           </div>
         </div>
@@ -443,8 +446,8 @@ export function TowerLane({
           />
         </div>
 
-        {/* Sharp Tactical HP Bar */}
-        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-none bg-[#0b0d10] border border-[#262c36]">
+        {/* Sharp Concrete HP Bar */}
+        <div className="mt-1.5 h-2 w-full overflow-hidden rounded-none bg-[#12110f] border-2 border-[#35312b]">
           <div
             className={`h-full transition-all duration-300 ${hpBarColor}`}
             style={{ width: `${hpPercent}%` }}
@@ -455,22 +458,20 @@ export function TowerLane({
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5">
           <div className="flex flex-wrap items-center gap-1">
             <div
-              className={`inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[10px] font-semibold ${
+              className={`inline-flex items-center gap-1 border px-1.5 py-0.5 text-[10px] font-bold ${
                 tower.barricadeHp > 0
-                  ? 'bg-amber-600/20 border-amber-500/45 text-amber-200'
-                  : 'bg-[#0b0d10]/80 border-[#262c36] text-slate-500'
+                  ? 'border-[#c86d1f] bg-[#c86d1f]/20 text-[#e5dcc8]'
+                  : 'border-[#35312b] bg-[#12110f] text-[#9c9484]'
               }`}
               title="Active Barricade Shield"
             >
-              <Shield className="h-3 w-3 text-amber-400" />
-              <span className="font-mono-num font-bold">
-                {tower.barricadeHp}
-              </span>
+              <Shield className="h-3 w-3 text-[#c86d1f]" />
+              <span className="font-mono-num">{tower.barricadeHp}</span>
             </div>
 
             {tower.damagePrevention > 0 && (
-              <div className="inline-flex items-center gap-1 rounded-sm bg-emerald-950/50 border border-emerald-500/40 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-emerald-200">
-                <Sparkles className="h-3 w-3 text-emerald-400" />
+              <div className="inline-flex items-center gap-1 border border-[#4d5d42] bg-[#4d5d42]/25 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-[#e5dcc8]">
+                <Sparkles className="h-3 w-3 text-[#9db384]" />
                 <span>-{tower.damagePrevention} DMG</span>
               </div>
             )}
@@ -478,10 +479,10 @@ export function TowerLane({
             {tower.permanentDefenses.map((def) => (
               <div
                 key={def.instanceId}
-                className="inline-flex items-center gap-1 rounded-sm bg-cyan-950/45 border border-cyan-500/40 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-200"
+                className="inline-flex items-center gap-1 border border-[#c86d1f] bg-[#12110f] px-1.5 py-0.5 text-[10px] font-bold text-[#e5dcc8]"
                 title={CARDS[def.cardDefId].description}
               >
-                <Crosshair className="h-3 w-3 text-cyan-400" />
+                <Crosshair className="h-3 w-3 text-[#c86d1f]" />
                 <span>{CARDS[def.cardDefId].name}</span>
               </div>
             ))}
@@ -489,10 +490,10 @@ export function TowerLane({
             {tower.placedTraps.map((trap) => (
               <div
                 key={trap.instanceId}
-                className="inline-flex items-center gap-1 rounded-sm bg-amber-950/35 border border-amber-500/35 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200"
+                className="inline-flex items-center gap-1 border border-[#c86d1f] bg-[#12110f] px-1.5 py-0.5 text-[10px] font-bold text-[#e5dcc8]"
                 title={CARDS[trap.cardDefId].description}
               >
-                <Zap className="h-3 w-3 text-amber-400" />
+                <Zap className="h-3 w-3 text-[#c86d1f]" />
                 <span>
                   {CARDS[trap.cardDefId].name} ({trap.damage}&times;
                   {trap.remainingTriggers})
@@ -501,15 +502,16 @@ export function TowerLane({
             ))}
 
             {tower.pendingDuskRunners > 0 && (
-              <div className="inline-flex items-center gap-1 rounded-sm bg-rose-950/50 border border-rose-500/45 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-rose-300">
-                <Skull className="h-3 w-3" />+{tower.pendingDuskRunners} Runner
+              <div className="inline-flex items-center gap-1 border border-[#9b1c1c] bg-[#9b1c1c]/30 px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-[#e5dcc8]">
+                <Skull className="h-3 w-3 text-[#d9534f]" />+
+                {tower.pendingDuskRunners} RUNNER
               </div>
             )}
 
             {isMultiTower && towerOwner.scavengeZone.length > 0 && (
-              <div className="inline-flex items-center gap-1 rounded-sm bg-emerald-950/40 border border-emerald-500/35 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+              <div className="inline-flex items-center gap-1 border border-[#4d5d42] bg-[#12110f] px-1.5 py-0.5 text-[10px] font-bold text-[#9db384]">
                 <UserCheck className="h-3 w-3" />
-                {towerOwner.scavengeZone.length} in Town
+                {towerOwner.scavengeZone.length} IN TOWN
               </div>
             )}
           </div>
@@ -527,10 +529,10 @@ export function TowerLane({
                       ? `${upgrade.name}: ${upgrade.description}`
                       : 'Empty Tower Upgrade Slot'
                   }
-                  className={`rounded-sm border px-1.5 py-0.5 font-mono-num text-[9px] font-bold uppercase tracking-wider ${
+                  className={`border px-1.5 py-0.5 font-mono-num text-[9px] font-bold uppercase tracking-wider ${
                     upgrade
-                      ? 'bg-cyan-950/45 border-cyan-500/45 text-cyan-200'
-                      : 'bg-[#0b0d10]/70 border-dashed border-[#2a313d] text-slate-600'
+                      ? 'border-[#c86d1f] bg-[#12110f] text-[#e5dcc8]'
+                      : 'border-dashed border-[#35312b] bg-[#12110f]/60 text-[#6e685d]'
                   }`}
                 >
                   {upgrade ? upgrade.name : `SLOT ${slotIdx + 1}`}
@@ -542,8 +544,8 @@ export function TowerLane({
 
         {/* Tower Heal Action Banner */}
         {isTowerValidForHeal && pendingAction?.type === 'TARGET_TOWER' && (
-          <div className="mt-1.5 flex items-center justify-between gap-2 rounded-sm border border-emerald-500/55 bg-emerald-950/40 px-2.5 py-1.5">
-            <span className="text-[11px] font-semibold text-emerald-200">
+          <div className="mt-1.5 flex items-center justify-between gap-2 border-2 border-[#4d5d42] bg-[#12110f] px-2.5 py-1.5">
+            <span className="text-[11px] font-bold text-[#e5dcc8]">
               {pendingAction.cardName}: Heal {towerOwner.name}&apos;s Tower (+
               {pendingAction.healAmount} HP)
             </span>
@@ -551,17 +553,17 @@ export function TowerLane({
               type="button"
               id={`heal-tower-${towerOwner.id}`}
               onClick={() => onSelectTowerHeal(towerOwner.id)}
-              className="rounded-sm bg-emerald-500 px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-emerald-400 cursor-pointer"
+              className="border-2 border-[#000] bg-[#4d5d42] px-2.5 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider text-[#e5dcc8] cursor-pointer"
             >
-              Heal Tower
+              HEAL TOWER
             </button>
           </div>
         )}
 
         {/* Lane AOE Action Banner */}
         {isLaneValidForAoe && pendingAction?.type === 'TARGET_LANE_AOE' && (
-          <div className="mt-1.5 flex items-center justify-between gap-2 rounded-sm border border-rose-500/55 bg-rose-950/40 px-2.5 py-1.5">
-            <span className="text-[11px] font-semibold text-rose-200">
+          <div className="mt-1.5 flex items-center justify-between gap-2 border-2 border-[#9b1c1c] bg-[#12110f] px-2.5 py-1.5">
+            <span className="text-[11px] font-bold text-[#e5dcc8]">
               {pendingAction.cardName} ({pendingAction.damagePreview}) on{' '}
               {towerOwner.name}&apos;s lane
             </span>
@@ -569,39 +571,50 @@ export function TowerLane({
               type="button"
               id={`aoe-lane-${towerOwner.id}`}
               onClick={() => onSelectLaneAoe(towerOwner.id)}
-              className="rounded-sm bg-rose-700 px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-white hover:bg-rose-600 cursor-pointer"
+              className="border-2 border-[#000] bg-[#9b1c1c] px-2.5 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider text-[#e5dcc8] cursor-pointer"
             >
-              Fire Here
+              FIRE HERE
             </button>
           </div>
         )}
 
         {/* Active Night Hardware Buttons */}
-        {phase === 'NIGHT' && (canUseSearchlights || canUseFlareLauncher) && (
+        {phase === 'NIGHT' && (canUseSearchlights || showSoloFlareBtn) && (
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {canUseSearchlights && (
               <button
                 type="button"
                 onClick={() => onStartSearchlights(towerOwner.id)}
-                className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-display text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1 border-2 px-2 py-0.5 font-display text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
                   pendingAction?.type === 'SEARCHLIGHTS'
-                    ? 'bg-cyan-500 text-zinc-950 border-cyan-400'
-                    : 'bg-cyan-950/45 border-cyan-500/45 text-cyan-200 hover:bg-cyan-900/50'
+                    ? 'bg-[#c86d1f] text-[#12110f] border-[#000]'
+                    : 'bg-[#12110f] border-[#c86d1f] text-[#e5dcc8] hover:bg-[#c86d1f] hover:text-[#12110f]'
                 }`}
               >
                 <Sun className="h-3 w-3" />
-                Searchlights (Strip Armor/Ambush)
+                SEARCHLIGHTS (STRIP ARMOR/AMBUSH)
               </button>
             )}
 
-            {canUseFlareLauncher && (
+            {showSoloFlareBtn && (
               <button
                 type="button"
+                id="fire-flare-btn"
+                disabled={!canAffordFlare}
+                title={
+                  canAffordFlare
+                    ? 'Spend 2 Scrap to deal 2 DMG to all zombies in this lane & strip Ambush'
+                    : 'Need 2 Scrap to load a Flare Shell'
+                }
                 onClick={onStartFlareLauncher}
-                className="inline-flex items-center gap-1 rounded-sm border border-rose-500/50 bg-rose-700/25 px-2 py-0.5 font-display text-[10px] font-bold uppercase tracking-wider text-rose-200 hover:bg-rose-700/40 cursor-pointer"
+                className={`inline-flex items-center gap-1 border-2 px-2.5 py-0.5 font-display text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                  canAffordFlare
+                    ? 'border-[#000] bg-[#9b1c1c] text-[#e5dcc8] hover:bg-[#b52222] shadow-[2px_2px_0px_#000] cursor-pointer'
+                    : 'border-[#35312b] bg-[#12110f] text-[#5c564c] cursor-not-allowed'
+                }`}
               >
-                <Flame className="h-3 w-3" />
-                Flare Launcher (2 DMG All)
+                <Flame className="h-3 w-3 text-[#c86d1f]" />
+                FIRE FLARE (-{FLARE_SHELL_COST} SCRAP)
               </button>
             )}
           </div>
@@ -611,27 +624,54 @@ export function TowerLane({
       {/* Zombie Lane — Spotlight Target: "lane" */}
       <div
         data-tour={isTourTarget ? 'lane' : undefined}
-        className="flex flex-1 min-h-0 flex-col rounded-sm border border-dashed border-[#2c3442] bg-[#0b0d10]/85 p-2"
+        className="flex flex-1 min-h-0 flex-col rounded-none border-2 border-dashed border-[#35312b] bg-[#12110f] p-2"
       >
-        <div className="mb-1.5 shrink-0 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-1.5 shrink-0 flex flex-wrap items-center justify-between gap-1.5">
           <div className="flex items-center gap-1.5">
             <Skull
               className={`h-3.5 w-3.5 ${
-                tower.lane.length > 0 ? 'text-rose-500' : 'text-slate-600'
+                tower.lane.length > 0 ? 'text-[#d9534f]' : 'text-[#6e685d]'
               }`}
             />
-            <span className="font-display text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
-              Zombie Lane
+            <span className="font-display text-[11px] font-bold uppercase tracking-wider text-[#e5dcc8]">
+              ZOMBIE LANE
             </span>
-            <span className="font-mono-num rounded-sm bg-[#13161b] border border-[#262c36] px-1.5 py-0.5 text-[10px] font-bold text-slate-300">
+            <span className="font-mono-num bg-[#1c1a17] border border-[#35312b] px-1.5 py-0.5 text-[10px] font-bold text-[#e5dcc8]">
               {tower.lane.length}
             </span>
           </div>
 
+          {/* Dusk Threat Forecast (Day Phase Intel) */}
+          {phase === 'DAY' && (
+            <div
+              id={isTourTarget ? 'dusk-threat-forecast' : undefined}
+              title={tonightWave.description}
+              className={`inline-flex flex-wrap items-center gap-1 border-l-4 px-2 py-0.5 font-mono-num text-[10px] font-bold uppercase tracking-wider bg-[#1c1a17] ${
+                isHighThreatWave
+                  ? 'border-[#9b1c1c] text-[#e5dcc8]'
+                  : 'border-[#c86d1f] text-[#e5dcc8]'
+              }`}
+            >
+              <span
+                className={
+                  isHighThreatWave ? 'text-[#d9534f]' : 'text-[#c86d1f]'
+                }
+              >
+                TONIGHT&apos;S INTEL:
+              </span>
+              <span>{tonightWave.threatTag}</span>
+              {tower.pendingDuskRunners > 0 && (
+                <span className="text-[#d9534f]">
+                  +{tower.pendingDuskRunners} RUNNER
+                </span>
+              )}
+            </div>
+          )}
+
           {!isMultiTower && isTargetingZombie && (
             <div className="flex items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-sm bg-rose-700/25 border border-rose-500/50 px-2 py-0.5 text-[10px] font-bold text-rose-200">
-                <Crosshair className="h-3 w-3" />
+              <span className="inline-flex items-center gap-1 border border-[#9b1c1c] bg-[#9b1c1c]/25 px-2 py-0.5 text-[10px] font-bold text-[#e5dcc8]">
+                <Crosshair className="h-3 w-3 text-[#c86d1f]" />
                 {pendingAction.type === 'SEARCHLIGHTS'
                   ? 'Select zombie to strip'
                   : `Target for ${pendingAction.cardName} (${pendingAction.damagePreview})`}
@@ -639,22 +679,22 @@ export function TowerLane({
               <button
                 type="button"
                 onClick={onCancelPending}
-                className="rounded-sm border border-[#323a47] bg-[#191e26] px-2 py-0.5 text-[10px] font-bold uppercase text-[#e6e2d8] hover:border-amber-500/50 cursor-pointer"
+                className="border border-[#35312b] bg-[#1c1a17] px-2 py-0.5 font-display text-[10px] font-bold uppercase text-[#e5dcc8] cursor-pointer"
               >
-                Cancel
+                CANCEL
               </button>
             </div>
           )}
         </div>
 
         {!hasVisibleLaneCards ? (
-          <div className="flex flex-1 min-h-[76px] items-center justify-center rounded-sm border border-dashed border-[#262c36] bg-[#0e1116]/60 text-center font-display text-xs font-bold uppercase tracking-widest text-slate-500">
+          <div className="flex flex-1 min-h-[76px] items-center justify-center border border-dashed border-[#35312b] bg-[#161411] text-center font-typewriter text-xs text-[#9c9484] px-3">
             {phase === 'DAY'
-              ? 'Perimeter Clear — Horde Spawns at Dusk'
-              : 'Lane Eliminated'}
+              ? 'Perimeter clear — horde approaches at Dusk.'
+              : 'Lane cleared.'}
           </div>
         ) : (
-          <div className="flex flex-1 min-h-0 items-stretch gap-2 overflow-x-auto overflow-y-visible pb-0.5 pt-1">
+          <div className="flex flex-1 min-h-0 items-stretch gap-2 overflow-x-auto overflow-y-visible pb-1 pt-1">
             {tower.lane.map((zombie, index) => {
               const def = ZOMBIES[zombie.defId];
               const clickable = isZombieClickable(zombie);
@@ -680,7 +720,6 @@ export function TowerLane({
               );
             })}
 
-            {/* Briefly retained dying zombies playing red shatter fade + floating KILLED! */}
             {dyingZombies.map((entry) => (
               <ZombieCard
                 key={`dying-${entry.zombie.instanceId}`}

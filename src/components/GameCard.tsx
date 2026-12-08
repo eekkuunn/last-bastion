@@ -66,58 +66,57 @@ function getFrameTheme(category: CardCategory): FrameTheme {
   switch (category) {
     case 'ALLY':
       return {
-        frameBorder: 'border-emerald-500/65',
-        activeBorder: 'border-emerald-400 ring-1 ring-emerald-400/45',
-        cardBg:
-          'bg-gradient-to-b from-zinc-900 via-zinc-950 to-emerald-950/35',
-        artBg: 'bg-zinc-950/90 border-emerald-500/25',
+        frameBorder: 'border-[#4d5d42]',
+        activeBorder: 'border-[#9db384] ring-1 ring-[#9db384]/60',
+        cardBg: 'bg-gradient-to-b from-[#1f221b] via-[#171814] to-[#12110f]',
+        artBg: 'bg-[#12110f] border-[#35312b]',
         artGlow:
-          'radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.28) 0%, rgba(16, 185, 129, 0.06) 52%, transparent 76%)',
-        artIconColor: 'text-emerald-300',
-        typeBarBg: 'bg-emerald-950/70 border-y border-emerald-500/30',
-        typeBarText: 'text-emerald-300',
-        hoverGlow: 'hover:shadow-[0_14px_30px_-8px_rgba(16,185,129,0.45)]',
+          'radial-gradient(circle at 50% 50%, rgba(77, 93, 66, 0.42) 0%, rgba(77, 93, 66, 0.08) 54%, transparent 78%)',
+        artIconColor: 'text-[#9db384]',
+        typeBarBg: 'bg-[#262d21] border-y border-[#4d5d42]',
+        typeBarText: 'text-[#9db384]',
+        hoverGlow: 'hover:shadow-[4px_6px_0px_#000]',
       };
     case 'WEAPON':
       return {
-        frameBorder: 'border-rose-500/65',
-        activeBorder: 'border-rose-400 ring-1 ring-rose-400/45',
-        cardBg: 'bg-gradient-to-b from-zinc-900 via-zinc-950 to-rose-950/35',
-        artBg: 'bg-zinc-950/90 border-rose-500/25',
+        frameBorder: 'border-[#9b1c1c]',
+        activeBorder: 'border-[#d9534f] ring-1 ring-[#d9534f]/60',
+        cardBg: 'bg-gradient-to-b from-[#241615] via-[#1a1413] to-[#12110f]',
+        artBg: 'bg-[#12110f] border-[#35312b]',
         artGlow:
-          'radial-gradient(circle at 50% 50%, rgba(244, 63, 94, 0.30) 0%, rgba(244, 63, 94, 0.06) 52%, transparent 76%)',
-        artIconColor: 'text-rose-300',
-        typeBarBg: 'bg-rose-950/70 border-y border-rose-500/30',
-        typeBarText: 'text-rose-300',
-        hoverGlow: 'hover:shadow-[0_14px_30px_-8px_rgba(244,63,94,0.45)]',
+          'radial-gradient(circle at 50% 50%, rgba(155, 28, 28, 0.44) 0%, rgba(155, 28, 28, 0.08) 54%, transparent 78%)',
+        artIconColor: 'text-[#d9534f]',
+        typeBarBg: 'bg-[#2e1414] border-y border-[#9b1c1c]',
+        typeBarText: 'text-[#e5dcc8]',
+        hoverGlow: 'hover:shadow-[4px_6px_0px_#000]',
       };
     case 'BARRICADE':
     case 'TRAP':
     case 'PERMANENT_DEFENSE':
       return {
-        frameBorder: 'border-amber-500/65',
-        activeBorder: 'border-amber-400 ring-1 ring-amber-400/45',
-        cardBg: 'bg-gradient-to-b from-zinc-900 via-zinc-950 to-amber-950/35',
-        artBg: 'bg-zinc-950/90 border-amber-500/25',
+        frameBorder: 'border-[#c86d1f]',
+        activeBorder: 'border-[#e5a055] ring-1 ring-[#c86d1f]/60',
+        cardBg: 'bg-gradient-to-b from-[#241c14] via-[#1a1612] to-[#12110f]',
+        artBg: 'bg-[#12110f] border-[#35312b]',
         artGlow:
-          'radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.30) 0%, rgba(245, 158, 11, 0.06) 52%, transparent 76%)',
-        artIconColor: 'text-amber-300',
-        typeBarBg: 'bg-amber-950/70 border-y border-amber-500/30',
-        typeBarText: 'text-amber-300',
-        hoverGlow: 'hover:shadow-[0_14px_30px_-8px_rgba(245,158,11,0.45)]',
+          'radial-gradient(circle at 50% 50%, rgba(200, 109, 31, 0.40) 0%, rgba(200, 109, 31, 0.08) 54%, transparent 78%)',
+        artIconColor: 'text-[#c86d1f]',
+        typeBarBg: 'bg-[#2d2013] border-y border-[#c86d1f]',
+        typeBarText: 'text-[#e5dcc8]',
+        hoverGlow: 'hover:shadow-[4px_6px_0px_#000]',
       };
     case 'PROVISION':
       return {
-        frameBorder: 'border-cyan-500/65',
-        activeBorder: 'border-cyan-400 ring-1 ring-cyan-400/45',
-        cardBg: 'bg-gradient-to-b from-zinc-900 via-zinc-950 to-cyan-950/35',
-        artBg: 'bg-zinc-950/90 border-cyan-500/25',
+        frameBorder: 'border-[#7d7465]',
+        activeBorder: 'border-[#e5dcc8] ring-1 ring-[#e5dcc8]/50',
+        cardBg: 'bg-gradient-to-b from-[#23201b] via-[#1a1815] to-[#12110f]',
+        artBg: 'bg-[#12110f] border-[#35312b]',
         artGlow:
-          'radial-gradient(circle at 50% 50%, rgba(6, 182, 212, 0.30) 0%, rgba(6, 182, 212, 0.06) 52%, transparent 76%)',
-        artIconColor: 'text-cyan-300',
-        typeBarBg: 'bg-cyan-950/70 border-y border-cyan-500/30',
-        typeBarText: 'text-cyan-300',
-        hoverGlow: 'hover:shadow-[0_14px_30px_-8px_rgba(6,182,212,0.45)]',
+          'radial-gradient(circle at 50% 50%, rgba(156, 148, 132, 0.34) 0%, rgba(156, 148, 132, 0.06) 54%, transparent 78%)',
+        artIconColor: 'text-[#e5dcc8]',
+        typeBarBg: 'bg-[#26231e] border-y border-[#5c5549]',
+        typeBarText: 'text-[#e5dcc8]',
+        hoverGlow: 'hover:shadow-[4px_6px_0px_#000]',
       };
   }
 }
@@ -130,17 +129,17 @@ function getTimingPill(timing: CardTiming): {
     case 'DAY':
       return {
         label: 'DAY',
-        className: 'bg-amber-500/20 text-amber-200 border border-amber-500/45',
+        className: 'bg-[#c86d1f] text-[#12110f]',
       };
     case 'NIGHT':
       return {
         label: 'NIGHT',
-        className: 'bg-rose-500/20 text-rose-200 border border-rose-500/45',
+        className: 'bg-[#9b1c1c] text-[#e5dcc8]',
       };
     case 'DAY_OR_NIGHT':
       return {
         label: 'DAY/NIGHT',
-        className: 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/45',
+        className: 'bg-[#4d5d42] text-[#e5dcc8]',
       };
   }
 }
@@ -423,14 +422,14 @@ export function GameCard({
       : 'w-[156px] h-[228px]';
 
   const borderStyle = armTarget
-    ? 'border-amber-400 ring-2 ring-amber-400/60 shadow-[0_0_24px_rgba(245,158,11,0.35)]'
+    ? 'border-[#c86d1f] ring-2 ring-[#c86d1f]'
     : selected
-      ? `${theme.activeBorder} shadow-2xl`
+      ? `${theme.activeBorder} shadow-[4px_6px_0px_#000]`
       : isDutySurvivor && playable
-        ? 'border-amber-400/85 ring-1 ring-emerald-400/50 shadow-[0_0_20px_rgba(245,158,11,0.22)]'
+        ? 'border-[#c86d1f] ring-1 ring-[#9db384]/60'
         : playable
           ? `${theme.frameBorder} ${theme.hoverGlow}`
-          : 'border-zinc-700/80';
+          : 'border-[#35312b]';
 
   const stateOpacity =
     armTarget || selected || playable
@@ -439,11 +438,11 @@ export function GameCard({
 
   const cardInner = (
     <div
-      className={`relative flex flex-col justify-between overflow-hidden rounded-xl border-2 p-2 text-left select-none shadow-lg transition-all duration-200 ${dimensions} ${theme.cardBg} ${borderStyle} ${stateOpacity} ${className}`}
+      className={`relative flex flex-col justify-between overflow-hidden rounded-none border-2 p-2 text-left select-none shadow-[3px_3px_0px_#000] transition-all duration-200 ${dimensions} ${theme.cardBg} ${borderStyle} ${stateOpacity} ${className}`}
     >
-      {/* Subtle metallic inner frame bevel */}
+      {/* Subtle inner card-stock border */}
       <div
-        className="pointer-events-none absolute inset-[3px] rounded-[9px] border border-white/8"
+        className="pointer-events-none absolute inset-[3px] border border-[#e5dcc8]/10"
         aria-hidden="true"
       />
 

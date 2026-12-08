@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { CARDS } from '../data/cards';
+import { COMPOUND_BUILDINGS, TOWER_UPGRADES } from '../data/upgrades';
 import {
   playNightCard as applyPlayNightCard,
   useFlareLauncher as applyUseFlareLauncher,
@@ -39,8 +40,10 @@ import {
   playZombieKill,
 } from './sfx';
 import type {
+  CampaignTotals,
   CardId,
   CompoundBuildingId,
+  CycleStats,
   GameState,
   PlayDayCardOptions,
   PlayNightCardOptions,
@@ -54,16 +57,24 @@ import {
   type CombatVfxType,
 } from './vfx';
 
+export interface TelemetryState {
+  currentCycleStats: CycleStats;
+  lastCompletedCycleStats: CycleStats | null;
+  campaignTotals: CampaignTotals;
+  cycleReportOpen: boolean;
+}
+
 export interface GameActions {
   // Lifecycle & navigation
   startNewGame: (config: StartGameConfig) => void;
   resetToSetup: () => void;
   setActivePlayerIndex: (index: number) => void;
 
-  // Dawn actions
+  // Dawn & Cycle Report actions
   resolveScoutChoice: (chosenScavengeInstanceId: string) => void;
   resolveMilitaryCrateChoice: (weaponInstanceId: string) => void;
   dismissDawnReport: () => void;
+  dismissCycleReport: () => void;
 
   // Day actions
   sendToScavenge: (
@@ -103,11 +114,48 @@ export interface GameActions {
     targetPlayerId: string,
     zombieInstanceId: string,
   ) => void;
-  useFlareLauncher: (targetPlayerId: string) => void;
+  useFlareLauncher: (targetPlayerId: string, payerPlayerId?: string) => void;
   endNight: () => void;
 }
 
-export type GameStore = GameState & GameActions;
+export type GameStore = GameState & TelemetryState & GameActions;
+
+function createEmptyCycleStats(cycle: number): CycleStats {
+  return {
+    cycle,
+    zombiesKilled: 0,
+    scrapEarned: 0,
+    scrapSpent: 0,
+    towerDamageTaken: 0,
+    barricadeDamageBlocked: 0,
+    scavengersReturned: 0,
+    scavengersLost: 0,
+    upgradesBuilt: [],
+  };
+}
+
+function createEmptyCampaignTotals(): CampaignTotals {
+  return {
+    completedCycles: 0,
+    zombiesKilled: 0,
+    scrapEarned: 0,
+    scrapSpent: 0,
+    towerDamageTaken: 0,
+    barricadeDamageBlocked: 0,
+    scavengersReturned: 0,
+    scavengersLost: 0,
+    upgradesBuilt: [],
+  };
+}
+
+function createEmptyTelemetry(): TelemetryState {
+  return {
+    currentCycleStats: createEmptyCycleStats(1),
+    lastCompletedCycleStats: null,
+    campaignTotals: createEmptyCampaignTotals(),
+    cycleReportOpen: false,
+  };
+}
 
 function createEmptySetupState(): GameState {
   return {
@@ -185,6 +233,48 @@ function countTotalLost(state: GameState): number {
   return state.players.reduce((sum, p) => sum + p.lost.length, 0);
 }
 
+function sumTotalEconomyScrap(state: GameState): number {
+  const playerScrap = state.players.reduce((sum, p) => sum + p.scrap, 0);
+  return playerScrap + state.compound.sharedScrapPool;
+}
+
+function countKilledInLogs(newLogs: readonly string[]): number {
+  let kills = 0;
+  for (const line of newLogs) {
+    if (line.includes('was killed!')) kills += 1;
+  }
+  return kills;
+}
+
+function countBarricadeBlockedInLogs(newLogs: readonly string[]): number {
+  let blocked = 0;
+  for (const line of newLogs) {
+    const absorbedMatch = line.match(/Barricade absorbed (\d+) DMG/);
+    if (absorbedMatch) {
+      blocked += Number(absorbedMatch[1]);
+      continue;
+    }
+    const doubleMatch = line.match(/deals double barricade damage \((\d+)\)/);
+    if (doubleMatch) {
+      blocked += Number(doubleMatch[1]);
+    }
+  }
+  return blocked;
+}
+
+function countTowerHpLost(prev: GameState, next: GameState): number {
+  let lost = 0;
+  for (let i = 0; i < prev.players.length; i += 1) {
+    const pp = prev.players[i];
+    const np = next.players[i];
+    if (!pp || !np) continue;
+    if (np.tower.hp < pp.tower.hp) {
+      lost += pp.tower.hp - np.tower.hp;
+    }
+  }
+  return lost;
+}
+
 function anyTowerDamaged(prev: GameState, next: GameState): boolean {
   return next.players.some((np, idx) => {
     const pp = prev.players[idx];
@@ -202,6 +292,112 @@ function hasDawnSurvivorLost(prev: GameState, next: GameState): boolean {
     return true;
   }
   return countTotalLost(next) > countTotalLost(prev);
+}
+
+function mergeCycleIntoTotals(
+  totals: CampaignTotals,
+  cycle: CycleStats,
+): CampaignTotals {
+  return {
+    completedCycles: totals.completedCycles + 1,
+    zombiesKilled: totals.zombiesKilled + cycle.zombiesKilled,
+    scrapEarned: totals.scrapEarned + cycle.scrapEarned,
+    scrapSpent: totals.scrapSpent + cycle.scrapSpent,
+    towerDamageTaken: totals.towerDamageTaken + cycle.towerDamageTaken,
+    barricadeDamageBlocked:
+      totals.barricadeDamageBlocked + cycle.barricadeDamageBlocked,
+    scavengersReturned: totals.scavengersReturned + cycle.scavengersReturned,
+    scavengersLost: totals.scavengersLost + cycle.scavengersLost,
+    upgradesBuilt: [...totals.upgradesBuilt, ...cycle.upgradesBuilt],
+  };
+}
+
+/**
+ * Update per-cycle telemetry from a state transition, and if Dawn resolution
+ * just completed into the new Day, finalize the cycle report & roll into campaignTotals.
+ */
+function computeUpdatedTelemetry(
+  state: GameStore,
+  prev: GameState,
+  next: GameState,
+  extra?: {
+    upgradeBuiltName?: string;
+    finalizeOnDawnComplete?: boolean;
+  },
+): Partial<TelemetryState> {
+  const newLogs = next.combatLog.slice(prev.combatLog.length);
+  const scrapDelta = sumTotalEconomyScrap(next) - sumTotalEconomyScrap(prev);
+  const scrapEarnedDelta = scrapDelta > 0 ? scrapDelta : 0;
+  const scrapSpentDelta = scrapDelta < 0 ? Math.abs(scrapDelta) : 0;
+  const killsDelta = countKilledInLogs(newLogs);
+  const towerDmgDelta = countTowerHpLost(prev, next);
+  const barricadeBlockedDelta = countBarricadeBlockedInLogs(newLogs);
+
+  const updatedCycle: CycleStats = {
+    ...state.currentCycleStats,
+    zombiesKilled: state.currentCycleStats.zombiesKilled + killsDelta,
+    scrapEarned: state.currentCycleStats.scrapEarned + scrapEarnedDelta,
+    scrapSpent: state.currentCycleStats.scrapSpent + scrapSpentDelta,
+    towerDamageTaken: state.currentCycleStats.towerDamageTaken + towerDmgDelta,
+    barricadeDamageBlocked:
+      state.currentCycleStats.barricadeDamageBlocked + barricadeBlockedDelta,
+    upgradesBuilt: extra?.upgradeBuiltName
+      ? [...state.currentCycleStats.upgradesBuilt, extra.upgradeBuiltName]
+      : state.currentCycleStats.upgradesBuilt,
+  };
+
+  // If Dawn just finished (no pending Scout or Military Crate choices, now in DAY with dawnReport)
+  if (
+    extra?.finalizeOnDawnComplete &&
+    next.outcome === 'ONGOING' &&
+    next.phase === 'DAY' &&
+    next.dawnReport !== null &&
+    !next.pendingScoutChoice &&
+    !next.pendingMilitaryCrateChoice
+  ) {
+    let returned = 0;
+    let lost = 0;
+    for (const pr of next.dawnReport.playerReports) {
+      for (const o of pr.scavengeOutcomes) {
+        if (o.outcome === 'LOST') {
+          lost += 1;
+        } else {
+          returned += 1;
+        }
+      }
+    }
+
+    const completedCycle: CycleStats = {
+      ...updatedCycle,
+      cycle: Math.max(1, next.round - 1),
+      scavengersReturned: updatedCycle.scavengersReturned + returned,
+      scavengersLost: updatedCycle.scavengersLost + lost,
+    };
+
+    return {
+      currentCycleStats: createEmptyCycleStats(next.round),
+      lastCompletedCycleStats: completedCycle,
+      campaignTotals: mergeCycleIntoTotals(state.campaignTotals, completedCycle),
+      cycleReportOpen: true,
+    };
+  }
+
+  // If the campaign ended (Victory or Defeat), roll final cycle into campaignTotals
+  if (
+    extra?.finalizeOnDawnComplete &&
+    (next.outcome === 'VICTORY' || next.outcome === 'DEFEAT')
+  ) {
+    return {
+      currentCycleStats: updatedCycle,
+      lastCompletedCycleStats: updatedCycle,
+      campaignTotals: mergeCycleIntoTotals(state.campaignTotals, updatedCycle),
+      cycleReportOpen: false,
+    };
+  }
+
+  return {
+    currentCycleStats: updatedCycle,
+  };
 }
 
 function getAllZombieIds(state: GameState): Set<string> {
@@ -234,10 +430,6 @@ function getCardCombatVfxType(cardId: CardId | undefined): CombatVfxType {
   return 'MELEE';
 }
 
-/**
- * Diff zombies between prev and next state to emit immediate visual hit VFX
- * (slash/muzzle/explosion, floating damage text, Armor block, or KILLED!).
- */
 function emitZombieHitDiffVfx(
   prev: GameState,
   next: GameState,
@@ -261,7 +453,6 @@ function emitZombieHitDiffVfx(
     for (const pz of pp.tower.lane) {
       const nz = np.tower.lane.find((z) => z.instanceId === pz.instanceId);
       if (!nz) {
-        // Zombie was killed and removed from lane!
         const hitVfxType =
           volatileTriggered && stagger > 0 ? 'EXPLOSIVE' : vfxType;
         emitZombieHit({
@@ -290,7 +481,6 @@ function emitZombieHitDiffVfx(
     }
   }
 
-  // If an attack dealt 0 DMG (e.g., fully blocked by Armor), still show "ARMOR" feedback on target!
   if (!emittedAny && fallbackTarget) {
     const blockedByArmor = newLogs.some((line) =>
       line.includes('blocked by Armor'),
@@ -308,7 +498,6 @@ function emitZombieHitDiffVfx(
   }
 }
 
-/** Trigger crisp SFX + VFX for a Night attack/card play plus any kills or Volatile chain reactions. */
 function triggerNightCardEffects(
   prev: GameState,
   next: GameState,
@@ -322,7 +511,6 @@ function triggerNightCardEffects(
 
   const effectIdx = options?.effectIndex ?? 0;
 
-  // Primary card sound
   if (cardId === 'crowbar' || cardId === 'machete') {
     playMelee();
   } else if (cardId === 'sidearm') {
@@ -349,7 +537,6 @@ function triggerNightCardEffects(
     playCard();
   }
 
-  // Visual hit effects on target zombie(s)
   const fallbackTarget =
     options?.targetPlayerId && options?.targetZombieInstanceId
       ? {
@@ -359,7 +546,6 @@ function triggerNightCardEffects(
       : undefined;
   emitZombieHitDiffVfx(prev, next, getCardCombatVfxType(cardId), fallbackTarget);
 
-  // Secondary combat audio consequences
   const newLogs = next.combatLog.slice(prev.combatLog.length);
   const volatileTriggered = newLogs.some((line) =>
     line.includes('Volatile explosion'),
@@ -377,13 +563,9 @@ function triggerNightCardEffects(
   }
 }
 
-/**
- * Trigger staggered Horde Strike SFX + VFX + Outcome / Dawn transition banners.
- */
 function triggerEndNightEffects(prev: GameState, next: GameState): void {
   const newLogs = next.combatLog.slice(prev.combatLog.length);
 
-  // Emit visual zombie hits for Turrets / Traps / Volatile during Horde Strike
   const hasExplosive = newLogs.some(
     (l) => l.includes('Claymore Mine hit') || l.includes('Volatile explosion'),
   );
@@ -437,15 +619,13 @@ function triggerEndNightEffects(prev: GameState, next: GameState): void {
     delay = 80;
   }
 
-  // Victory / Defeat / Dawn resolution sting + Dawn Transition Overlay + Scavenge Flip
   if (next.outcome === 'VICTORY') {
     playVictory(delay + 120);
   } else if (next.outcome === 'DEFEAT') {
     playDefeat(delay + 120);
   } else if (next.phase === 'DAWN' || next.round > prev.round) {
     emitPhaseTransition('DAWN', next.round);
-    const flippedCount =
-      prev.scavengeDeck.length - next.scavengeDeck.length;
+    const flippedCount = prev.scavengeDeck.length - next.scavengeDeck.length;
     if (flippedCount > 0) {
       emitScavengeFlip(next.round, flippedCount);
     }
@@ -460,15 +640,22 @@ function triggerEndNightEffects(prev: GameState, next: GameState): void {
 
 export const useGameStore = create<GameStore>((set) => ({
   ...createEmptySetupState(),
+  ...createEmptyTelemetry(),
 
   startNewGame: (config) => {
     playDawnChime();
-    set(createInitialGameState(config));
+    set({
+      ...createInitialGameState(config),
+      ...createEmptyTelemetry(),
+    });
   },
 
   resetToSetup: () => {
     playCard();
-    set(createEmptySetupState());
+    set({
+      ...createEmptySetupState(),
+      ...createEmptyTelemetry(),
+    });
   },
 
   setActivePlayerIndex: (index) => {
@@ -495,7 +682,11 @@ export const useGameStore = create<GameStore>((set) => ({
       } else {
         playCard();
       }
-      return next;
+
+      const telemetry = computeUpdatedTelemetry(state, prev, next, {
+        finalizeOnDawnComplete: true,
+      });
+      return { ...next, ...telemetry };
     });
   },
 
@@ -512,7 +703,11 @@ export const useGameStore = create<GameStore>((set) => ({
       } else {
         playBuy();
       }
-      return next;
+
+      const telemetry = computeUpdatedTelemetry(state, prev, next, {
+        finalizeOnDawnComplete: true,
+      });
+      return { ...next, ...telemetry };
     });
   },
 
@@ -523,7 +718,16 @@ export const useGameStore = create<GameStore>((set) => ({
       if (next !== prev) {
         playCard();
       }
-      return next;
+      return { ...next, cycleReportOpen: false };
+    });
+  },
+
+  dismissCycleReport: () => {
+    set((state) => {
+      const prev = extractGameState(state);
+      const next = prev.dawnReport ? applyDismissDawnReport(prev) : prev;
+      playCard();
+      return { ...next, cycleReportOpen: false };
     });
   },
 
@@ -565,7 +769,12 @@ export const useGameStore = create<GameStore>((set) => ({
       } else {
         playCard();
       }
-      return next;
+
+      const telemetry = computeUpdatedTelemetry(state, prev, next, {
+        upgradeBuiltName:
+          cardDef?.category === 'PERMANENT_DEFENSE' ? cardDef.name : undefined,
+      });
+      return { ...next, ...telemetry };
     });
   },
 
@@ -573,10 +782,10 @@ export const useGameStore = create<GameStore>((set) => ({
     set((state) => {
       const prev = extractGameState(state);
       const next = applyBuyStapleCard(prev, playerId, cardId);
-      if (next !== prev) {
-        playBuy();
-      }
-      return next;
+      if (next === prev) return state;
+      playBuy();
+      const telemetry = computeUpdatedTelemetry(state, prev, next);
+      return { ...next, ...telemetry };
     });
   },
 
@@ -584,10 +793,10 @@ export const useGameStore = create<GameStore>((set) => ({
     set((state) => {
       const prev = extractGameState(state);
       const next = applyBuyMarketCard(prev, playerId, tradeRowInstanceId);
-      if (next !== prev) {
-        playBuy();
-      }
-      return next;
+      if (next === prev) return state;
+      playBuy();
+      const telemetry = computeUpdatedTelemetry(state, prev, next);
+      return { ...next, ...telemetry };
     });
   },
 
@@ -606,10 +815,12 @@ export const useGameStore = create<GameStore>((set) => ({
     set((state) => {
       const prev = extractGameState(state);
       const next = applyBuildTowerUpgrade(prev, playerId, upgradeId);
-      if (next !== prev) {
-        playBuild();
-      }
-      return next;
+      if (next === prev) return state;
+      playBuild();
+      const telemetry = computeUpdatedTelemetry(state, prev, next, {
+        upgradeBuiltName: TOWER_UPGRADES[upgradeId].name,
+      });
+      return { ...next, ...telemetry };
     });
   },
 
@@ -644,10 +855,12 @@ export const useGameStore = create<GameStore>((set) => ({
         buildingId,
         contributions,
       );
-      if (next !== prev) {
-        playBuild();
-      }
-      return next;
+      if (next === prev) return state;
+      playBuild();
+      const telemetry = computeUpdatedTelemetry(state, prev, next, {
+        upgradeBuiltName: COMPOUND_BUILDINGS[buildingId].name,
+      });
+      return { ...next, ...telemetry };
     });
   },
 
@@ -669,7 +882,8 @@ export const useGameStore = create<GameStore>((set) => ({
 
       playHordeSiren();
       emitPhaseTransition('DUSK', next.round, spawnedIds);
-      return next;
+      const telemetry = computeUpdatedTelemetry(state, prev, next);
+      return { ...next, ...telemetry };
     });
   },
 
@@ -699,7 +913,8 @@ export const useGameStore = create<GameStore>((set) => ({
       if (next === prev) return state;
 
       triggerNightCardEffects(prev, next, cardInst?.defId, options);
-      return next;
+      const telemetry = computeUpdatedTelemetry(state, prev, next);
+      return { ...next, ...telemetry };
     });
   },
 
@@ -719,10 +934,10 @@ export const useGameStore = create<GameStore>((set) => ({
     });
   },
 
-  useFlareLauncher: (targetPlayerId) => {
+  useFlareLauncher: (targetPlayerId, payerPlayerId) => {
     set((state) => {
       const prev = extractGameState(state);
-      const next = applyUseFlareLauncher(prev, targetPlayerId);
+      const next = applyUseFlareLauncher(prev, targetPlayerId, payerPlayerId);
       if (next === prev) return state;
 
       playExplosion();
@@ -742,7 +957,9 @@ export const useGameStore = create<GameStore>((set) => ({
       if (anyTowerDamaged(prev, next)) {
         playTowerHit(190);
       }
-      return next;
+
+      const telemetry = computeUpdatedTelemetry(state, prev, next);
+      return { ...next, ...telemetry };
     });
   },
 
@@ -753,7 +970,10 @@ export const useGameStore = create<GameStore>((set) => ({
       if (next === prev) return state;
 
       triggerEndNightEffects(prev, next);
-      return next;
+      const telemetry = computeUpdatedTelemetry(state, prev, next, {
+        finalizeOnDawnComplete: true,
+      });
+      return { ...next, ...telemetry };
     });
   },
 }));

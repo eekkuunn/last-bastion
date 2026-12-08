@@ -201,10 +201,10 @@ export function BoardTour({ open, onFinish }: BoardTourProps) {
             }}
           />
 
-          {/* Glowing Hazard-Amber Tactical Spotlight Frame */}
+          {/* Weathered Ochre Tactical Spotlight Frame */}
           <div
             id="board-tour-spotlight"
-            className="pointer-events-none fixed border-2 border-amber-500 shadow-[0_0_26px_rgba(217,119,6,0.6),inset_0_0_12px_rgba(217,119,6,0.2)] transition-all duration-200"
+            className="pointer-events-none fixed border-2 border-[#c86d1f] transition-all duration-200"
             style={{
               top: rect.top,
               left: rect.left,
@@ -212,17 +212,17 @@ export function BoardTour({ open, onFinish }: BoardTourProps) {
               height: rect.height,
             }}
           >
-            <span className="absolute -top-1 -left-1 h-3 w-3 border-t-2 border-l-2 border-amber-300" />
-            <span className="absolute -top-1 -right-1 h-3 w-3 border-t-2 border-r-2 border-amber-300" />
-            <span className="absolute -bottom-1 -left-1 h-3 w-3 border-b-2 border-l-2 border-amber-300" />
-            <span className="absolute -bottom-1 -right-1 h-3 w-3 border-b-2 border-r-2 border-amber-300" />
+            <span className="absolute -top-1 -left-1 h-3 w-3 border-t-2 border-l-2 border-[#e5dcc8]" />
+            <span className="absolute -top-1 -right-1 h-3 w-3 border-t-2 border-r-2 border-[#e5dcc8]" />
+            <span className="absolute -bottom-1 -left-1 h-3 w-3 border-b-2 border-l-2 border-[#e5dcc8]" />
+            <span className="absolute -bottom-1 -right-1 h-3 w-3 border-b-2 border-r-2 border-[#e5dcc8]" />
           </div>
         </>
       ) : (
         <div className="fixed inset-0 bg-black/75" />
       )}
 
-      {/* Sharp Tactical Callout Card */}
+      {/* Weathered Tactical Callout Card */}
       <div
         id="board-tour-card"
         style={{
@@ -230,15 +230,15 @@ export function BoardTour({ open, onFinish }: BoardTourProps) {
           left: cardLeft,
           width: cardW,
         }}
-        className="fixed z-50 border border-amber-500/70 bg-[#13161b] shadow-2xl rounded-sm tactical-corners transition-all duration-200"
+        className="fixed z-50 rounded-none border-2 border-[#c86d1f] bg-[#1c1a17] shadow-[5px_5px_0px_#000] transition-all duration-200"
       >
-        <div className="h-1 w-full bg-amber-600" />
+        <div className="h-1.5 w-full hazard-stripes border-b-2 border-[#12110f]" />
 
         <div className="p-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <Crosshair className="h-3.5 w-3.5 text-amber-500" />
-              <span className="font-mono-num text-[10px] font-bold uppercase tracking-widest text-amber-400">
+              <Crosshair className="h-3.5 w-3.5 text-[#c86d1f]" />
+              <span className="font-mono-num text-[10px] font-bold uppercase tracking-widest text-[#c86d1f]">
                 BRIEFING {stepIdx + 1} / {TOUR_STEPS.length}
               </span>
             </div>
@@ -247,23 +247,23 @@ export function BoardTour({ open, onFinish }: BoardTourProps) {
               type="button"
               id="board-tour-skip-btn"
               onClick={onFinish}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 hover:text-[#e6e2d8] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 font-display text-[11px] font-bold uppercase tracking-wider text-[#9c9484] hover:text-[#e5dcc8] transition-colors cursor-pointer"
             >
-              <span>Skip Tour</span>
+              <span>SKIP TOUR</span>
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <h2 className="mt-1.5 font-display text-xl font-extrabold uppercase tracking-wider text-[#e6e2d8] leading-tight">
+          <h2 className="mt-1.5 font-display text-xl font-bold uppercase tracking-wider text-[#e5dcc8] leading-tight">
             {step.title}
           </h2>
 
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+          <p className="mt-1.5 font-typewriter text-xs leading-relaxed text-[#e5dcc8]/90">
             {step.body}
           </p>
 
           {/* Progress Pips + Navigation */}
-          <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#262c36] pt-3">
+          <div className="mt-4 flex items-center justify-between gap-2 border-t-2 border-[#35312b] pt-3">
             <div className="flex items-center gap-1">
               {TOUR_STEPS.map((s, idx) => (
                 <button
@@ -273,10 +273,10 @@ export function BoardTour({ open, onFinish }: BoardTourProps) {
                   onClick={() => setStepIdx(idx)}
                   className={`h-1.5 transition-all cursor-pointer ${
                     idx === stepIdx
-                      ? 'w-5 bg-amber-500'
+                      ? 'w-5 bg-[#c86d1f]'
                       : idx < stepIdx
-                        ? 'w-2 bg-amber-700'
-                        : 'w-2 bg-zinc-700'
+                        ? 'w-2 bg-[#4d5d42]'
+                        : 'w-2 bg-[#35312b]'
                   }`}
                 />
               ))}
@@ -288,14 +288,14 @@ export function BoardTour({ open, onFinish }: BoardTourProps) {
                 id="board-tour-back-btn"
                 disabled={stepIdx === 0}
                 onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
-                className={`inline-flex items-center gap-1 rounded-sm border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors ${
+                className={`inline-flex items-center gap-1 rounded-none border-2 px-2.5 py-1 font-display text-[11px] font-bold uppercase tracking-wider transition-colors ${
                   stepIdx === 0
-                    ? 'border-[#222730] bg-[#0e1116] text-zinc-600 cursor-not-allowed'
-                    : 'border-[#323a47] bg-[#191e25] text-[#e6e2d8] hover:border-amber-500/50 cursor-pointer'
+                    ? 'border-[#35312b] bg-[#12110f] text-[#5c564c] cursor-not-allowed'
+                    : 'border-[#35312b] bg-[#12110f] text-[#e5dcc8] hover:border-[#c86d1f] cursor-pointer'
                 }`}
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
-                Back
+                BACK
               </button>
 
               {!isLast ? (
@@ -305,9 +305,9 @@ export function BoardTour({ open, onFinish }: BoardTourProps) {
                   onClick={() =>
                     setStepIdx((i) => Math.min(TOUR_STEPS.length - 1, i + 1))
                   }
-                  className="inline-flex items-center gap-1 rounded-sm bg-amber-600 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-amber-500 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-none border-2 border-[#000] bg-[#c86d1f] px-3 py-1 font-display text-[11px] font-bold uppercase tracking-wider text-[#12110f] shadow-[2px_2px_0px_#000] hover:bg-[#d97b29] transition-colors cursor-pointer"
                 >
-                  Next
+                  NEXT
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               ) : (
@@ -315,9 +315,9 @@ export function BoardTour({ open, onFinish }: BoardTourProps) {
                   type="button"
                   id="board-tour-finish-btn"
                   onClick={onFinish}
-                  className="inline-flex items-center gap-1 rounded-sm bg-emerald-600 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-emerald-500 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-none border-2 border-[#000] bg-[#4d5d42] px-3 py-1 font-display text-[11px] font-bold uppercase tracking-wider text-[#e5dcc8] shadow-[2px_2px_0px_#000] hover:bg-[#5c704f] transition-colors cursor-pointer"
                 >
-                  Begin Defense
+                  BEGIN DEFENSE
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               )}

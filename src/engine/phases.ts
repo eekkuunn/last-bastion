@@ -1253,6 +1253,24 @@ export function endDay(state: GameState): GameState {
   for (const player of activePlayers) {
     const drawnNames: string[] = [];
 
+    if (wave.guaranteedSpawns && wave.guaranteedSpawns.length > 0) {
+      for (const zId of wave.guaranteedSpawns) {
+        const tier = ZOMBIES[zId].tier;
+        if (tier === 1 || tier === 2 || tier === 3) {
+          const deckKey =
+            tier === 1 ? 'tier1' : tier === 2 ? 'tier2' : 'tier3';
+          const deckIdx = next.zombieDecks[deckKey].indexOf(zId);
+          if (deckIdx !== -1) {
+            next.zombieDecks[deckKey].splice(deckIdx, 1);
+          }
+        }
+        const z = createZombieInstance(next, zId);
+        player.tower.lane.push(z);
+        spawnedForDuskAbilities.push({ owner: player, zombie: z });
+        drawnNames.push(ZOMBIES[z.defId].name);
+      }
+    }
+
     for (let i = 0; i < wave.drawsPerTower.tier1; i += 1) {
       const z = createZombieInstance(next, drawZombieIdFromTier(next, 1));
       player.tower.lane.push(z);

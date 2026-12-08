@@ -1,21 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
-  Building2,
-  Coins,
   Compass,
   HelpCircle,
-  Moon,
   Radio,
   RotateCcw,
   ScrollText,
-  ShoppingBag,
-  Skull,
-  Sun,
-  Sunrise,
-  Swords,
   Volume2,
   VolumeX,
-  Wrench,
 } from 'lucide-react';
 import {
   COMPOUND_BUILDINGS,
@@ -104,100 +95,56 @@ export function TopBar({
   };
 
   return (
-    <header className="relative z-30 shrink-0 border-b border-[#262c36] bg-[#0b0d10]/98 backdrop-blur-md">
-      <div className="mx-auto flex h-12 max-w-[1680px] items-center justify-between gap-2 px-3">
-        {/* LEFT: Brand + Round + Phase + Scrap */}
-        <div className="flex items-center gap-1.5 min-w-0">
-          <div className="flex items-center gap-1.5 pr-2 border-r border-[#262c36] shrink-0">
-            <div className="flex h-7 w-7 items-center justify-center rounded-sm bg-[#13161b] border border-amber-600/45 text-amber-500">
-              <Skull className="h-3.5 w-3.5" />
-            </div>
-            <div className="leading-none">
-              <h1 className="font-display text-sm font-extrabold tracking-wider uppercase text-[#e6e2d8]">
-                Last Bastion
-              </h1>
-              <p className="font-mono-num text-[9px] text-slate-400 uppercase tracking-wider">
-                {mode === 'SOLO' ? 'Solo' : `${startingPlayerCount}P Co-op`}
-              </p>
-            </div>
+    <header className="relative z-30 shrink-0 border-b-2 border-[#35312b] bg-[#12110f]">
+      <div className="mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-x-2 gap-y-1.5 px-2.5 py-2 lg:h-12 lg:flex-nowrap lg:py-0 lg:px-3">
+        {/* LEFT: Stenciled Title + Round + Phase + Scrap */}
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+          <div className="pr-2 border-r-2 border-[#35312b] shrink-0 leading-none">
+            <h1 className="font-display text-sm sm:text-base font-bold tracking-wider uppercase text-[#e5dcc8]">
+              LAST BASTION
+            </h1>
+            <p className="font-mono-num text-[9px] text-[#9c9484] uppercase tracking-widest">
+              {mode === 'SOLO' ? 'SOLO' : `${startingPlayerCount}P CO-OP`}
+            </p>
           </div>
 
           {/* Round 1-10 */}
           <div
-            className="flex items-center gap-1.5 rounded-sm bg-[#13161b] border border-[#262c36] px-2 py-1 shrink-0"
+            className="flex items-center gap-1.5 rounded-none bg-[#1c1a17] border-2 border-[#35312b] px-2 py-0.5 shrink-0"
             aria-label={`Round ${round} of ${maxRounds}`}
           >
-            <span className="font-display text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <span className="font-display text-[10px] font-bold uppercase tracking-wider text-[#9c9484]">
               RD
             </span>
-            <span className="font-mono-num text-xs font-bold text-[#e6e2d8]">
+            <span className="font-mono-num text-xs font-bold text-[#e5dcc8]">
               {round}/{maxRounds}
             </span>
-            <div className="hidden 2xl:flex items-center gap-0.5 ml-0.5">
-              {Array.from({ length: maxRounds }, (_, idx) => {
-                const r = idx + 1;
-                const isPast = r < round;
-                const isCurrent = r === round;
-                const isApexRound = r === maxRounds;
-                return (
-                  <span
-                    key={r}
-                    title={`Night ${r}`}
-                    className={`h-1.5 transition-all ${
-                      isCurrent
-                        ? phase === 'NIGHT'
-                          ? 'w-3 bg-rose-600'
-                          : 'w-3 bg-amber-500'
-                        : isPast
-                          ? 'w-1.5 bg-emerald-500/75'
-                          : isApexRound
-                            ? 'w-2 bg-rose-950 border border-rose-600/70'
-                            : 'w-1.5 bg-[#262c36]'
-                    }`}
-                  />
-                );
-              })}
-            </div>
           </div>
 
-          {/* Phase Badge */}
-          {phase === 'DAY' && (
-            <span className="inline-flex items-center gap-1 rounded-sm bg-amber-600/15 border border-amber-500/45 px-2 py-1 font-display text-xs font-bold tracking-wider uppercase text-amber-300 shrink-0">
-              <Sun className="h-3.5 w-3.5" />
-              Day
-            </span>
-          )}
-          {phase === 'NIGHT' && (
-            <span className="inline-flex items-center gap-1 rounded-sm bg-rose-700/20 border border-rose-500/50 px-2 py-1 font-display text-xs font-bold tracking-wider uppercase text-rose-300 shrink-0">
-              <Moon className="h-3.5 w-3.5" />
-              Night
-            </span>
-          )}
-          {phase === 'DAWN' && (
-            <span className="inline-flex items-center gap-1 rounded-sm bg-cyan-500/15 border border-cyan-500/45 px-2 py-1 font-display text-xs font-bold tracking-wider uppercase text-cyan-300 shrink-0">
-              <Sunrise className="h-3.5 w-3.5" />
-              Dawn
-            </span>
-          )}
-          {phase === 'DUSK' && (
-            <span className="inline-flex items-center gap-1 rounded-sm bg-rose-700/20 border border-rose-500/45 px-2 py-1 font-display text-xs font-bold tracking-wider uppercase text-rose-300 shrink-0">
-              <Swords className="h-3.5 w-3.5" />
-              Dusk
-            </span>
-          )}
+          {/* Stamped Phase Tag */}
+          <span
+            className={`inline-flex items-center rounded-none border-2 px-2 py-0.5 font-display text-xs font-bold tracking-widest uppercase shrink-0 ${
+              phase === 'DAY'
+                ? 'border-[#c86d1f] bg-[#c86d1f]/20 text-[#e5dcc8]'
+                : phase === 'NIGHT' || phase === 'DUSK'
+                  ? 'border-[#9b1c1c] bg-[#9b1c1c]/30 text-[#e5dcc8]'
+                  : 'border-[#4d5d42] bg-[#4d5d42]/30 text-[#e5dcc8]'
+            }`}
+          >
+            {phase}
+          </span>
 
           {/* Active Player Scrap */}
           {activePlayer && (
             <div
-              className="inline-flex items-center gap-1 rounded-sm bg-[#13161b] border border-amber-600/40 px-2 py-1 shrink-0"
+              className="inline-flex items-center gap-1 rounded-none bg-[#1c1a17] border-2 border-[#35312b] px-2 py-0.5 shrink-0"
               title="Active Defender Scrap"
             >
-              <Coins className="h-3.5 w-3.5 text-amber-400" />
-              <span className="font-mono-num text-xs font-bold text-amber-300">
+              <span className="font-mono-num text-xs font-bold text-[#c86d1f]">
                 {activePlayer.scrap}
               </span>
-              <span className="hidden sm:inline font-display text-[10px] font-bold uppercase tracking-wider text-amber-200/75">
-                Scrap
+              <span className="font-display text-[10px] font-bold uppercase tracking-wider text-[#9c9484]">
+                SCRAP
               </span>
             </div>
           )}
@@ -205,21 +152,20 @@ export function TopBar({
           {/* Shared Compound Pool (Co-op) */}
           {mode === 'MULTIPLAYER' && compound.sharedScrapPool > 0 && (
             <div
-              className="inline-flex items-center gap-1 rounded-sm bg-cyan-950/40 border border-cyan-500/40 px-2 py-1 shrink-0"
+              className="inline-flex items-center gap-1 rounded-none bg-[#1c1a17] border-2 border-[#4d5d42] px-2 py-0.5 shrink-0"
               title="Shared Compound Scrap Pool"
             >
-              <Building2 className="h-3.5 w-3.5 text-cyan-400" />
-              <span className="font-mono-num text-xs font-bold text-cyan-200">
+              <span className="font-mono-num text-xs font-bold text-[#9db384]">
                 {compound.sharedScrapPool}
               </span>
-              <span className="hidden xl:inline font-display text-[10px] font-bold uppercase tracking-wider text-cyan-300/80">
-                Pool
+              <span className="font-display text-[10px] font-bold uppercase tracking-wider text-[#9c9484]">
+                POOL
               </span>
             </div>
           )}
         </div>
 
-        {/* CENTER: Market, Upgrades, Compound (0/6) Popover — Spotlight Target */}
+        {/* CENTER: Market, Upgrades, Compound (0/6) — Spotlight Target */}
         <div
           data-tour="market"
           className="flex items-center gap-1.5 shrink-0"
@@ -231,14 +177,13 @@ export function TopBar({
               setCompoundOpen(false);
               onToggleDrawer('MARKET');
             }}
-            className={`inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 font-display text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+            className={`rounded-none border-2 px-2.5 py-0.5 font-display text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
               activeDrawer === 'MARKET'
-                ? 'border-amber-400 bg-amber-600/25 text-amber-200'
-                : 'border-[#2c3340] bg-[#13161b] text-[#e6e2d8] hover:border-amber-500/50 hover:text-amber-200'
+                ? 'border-[#c86d1f] bg-[#c86d1f] text-[#12110f]'
+                : 'border-[#35312b] bg-[#1c1a17] text-[#e5dcc8] hover:border-[#c86d1f]'
             }`}
           >
-            <ShoppingBag className="h-3.5 w-3.5 text-amber-400" />
-            <span>Market</span>
+            MARKET
           </button>
 
           <button
@@ -248,14 +193,13 @@ export function TopBar({
               setCompoundOpen(false);
               onToggleDrawer('UPGRADES');
             }}
-            className={`inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 font-display text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+            className={`rounded-none border-2 px-2.5 py-0.5 font-display text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
               activeDrawer === 'UPGRADES'
-                ? 'border-cyan-400 bg-cyan-600/25 text-cyan-200'
-                : 'border-[#2c3340] bg-[#13161b] text-[#e6e2d8] hover:border-cyan-500/50 hover:text-cyan-200'
+                ? 'border-[#c86d1f] bg-[#c86d1f] text-[#12110f]'
+                : 'border-[#35312b] bg-[#1c1a17] text-[#e5dcc8] hover:border-[#c86d1f]'
             }`}
           >
-            <Wrench className="h-3.5 w-3.5 text-cyan-400" />
-            <span>Upgrades</span>
+            UPGRADES
           </button>
 
           {/* Inline Compound (0/6) Indicator + Popover */}
@@ -268,22 +212,21 @@ export function TopBar({
               type="button"
               id="compound-status-btn"
               onClick={() => setCompoundOpen((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 font-display text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+              className={`rounded-none border-2 px-2 py-0.5 font-display text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
                 builtCount > 0
-                  ? 'border-cyan-500/45 bg-cyan-950/30 text-cyan-200 hover:bg-cyan-950/50'
-                  : 'border-[#2c3340] bg-[#13161b] text-slate-300 hover:border-cyan-500/40 hover:text-cyan-200'
+                  ? 'border-[#4d5d42] bg-[#4d5d42]/25 text-[#e5dcc8]'
+                  : 'border-[#35312b] bg-[#1c1a17] text-[#9c9484] hover:border-[#c86d1f] hover:text-[#e5dcc8]'
               }`}
             >
-              <Building2 className="h-3.5 w-3.5 text-cyan-400" />
-              <span className="hidden md:inline">Compound</span>
-              <span className="font-mono-num text-[11px] font-bold text-cyan-300">
+              <span className="hidden sm:inline">COMPOUND </span>
+              <span className="font-mono-num text-[11px] text-[#e5dcc8]">
                 ({builtCount}/6)
               </span>
             </button>
 
             {compoundOpen && (
-              <div className="absolute left-1/2 -translate-x-1/2 top-full pt-1.5 z-50 w-[440px] max-w-[92vw]">
-                <div className="rounded-sm border border-[#323a47] bg-[#13161b] p-3 shadow-2xl tactical-corners">
+              <div className="absolute left-0 sm:left-1/2 sm:-translate-x-1/2 top-full pt-1.5 z-50 w-[330px] sm:w-[440px] max-w-[92vw]">
+                <div className="rounded-none border-2 border-[#35312b] bg-[#1c1a17] p-3 shadow-[5px_5px_0px_#000]">
                   <CompoundVisual />
                   <div className="mt-2.5 grid grid-cols-2 gap-1.5">
                     {COMPOUND_BUILDING_IDS.map((id) => {
@@ -296,10 +239,10 @@ export function TopBar({
                       return (
                         <div
                           key={id}
-                          className={`rounded-sm border px-2 py-1 text-[10px] ${
+                          className={`rounded-none border px-2 py-1 text-[10px] ${
                             isBuilt
-                              ? 'border-emerald-500/40 bg-emerald-950/25 text-emerald-200'
-                              : 'border-[#262c36] bg-[#0b0d10]/80 text-slate-400'
+                              ? 'border-[#4d5d42] bg-[#4d5d42]/25 text-[#e5dcc8]'
+                              : 'border-[#35312b] bg-[#12110f] text-[#9c9484]'
                           }`}
                         >
                           <div className="flex items-center justify-between font-bold">
@@ -318,8 +261,8 @@ export function TopBar({
           </div>
         </div>
 
-        {/* RIGHT: Apex Intel + Primary CTA + Tour + Manual + Log + New Game */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* RIGHT: Apex Intel + Primary CTA + Utilities */}
+        <div className="flex flex-wrap items-center gap-1.5 w-full justify-between lg:w-auto lg:justify-end shrink-0">
           {/* Apex Intel Badge */}
           <div
             className="relative"
@@ -330,22 +273,18 @@ export function TopBar({
               type="button"
               id="apex-intel-badge"
               onClick={() => setApexOpen((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded-sm px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1 rounded-none border-2 px-2 py-0.5 text-[11px] font-bold transition-colors cursor-pointer ${
                 compound.apexRevealed
-                  ? 'bg-cyan-950/40 border-cyan-500/45 text-cyan-200 hover:bg-cyan-950/60'
-                  : 'bg-[#13161b] border-[#262c36] text-slate-400 hover:border-[#3c4554]'
+                  ? 'border-[#9b1c1c] bg-[#9b1c1c]/25 text-[#e5dcc8]'
+                  : 'border-[#35312b] bg-[#1c1a17] text-[#9c9484] hover:border-[#c86d1f]'
               }`}
             >
-              <Radio
-                className={`h-3.5 w-3.5 ${
-                  compound.apexRevealed ? 'text-cyan-400' : 'text-zinc-500'
-                }`}
-              />
-              <span className="hidden lg:inline font-display uppercase tracking-wider text-[11px]">
-                Apex:{' '}
+              <Radio className="h-3.5 w-3.5 text-[#c86d1f]" />
+              <span className="hidden xl:inline font-display uppercase tracking-wider">
+                APEX:{' '}
                 <strong
                   className={
-                    compound.apexRevealed ? 'text-rose-300' : 'text-slate-300'
+                    compound.apexRevealed ? 'text-[#d9534f]' : 'text-[#e5dcc8]'
                   }
                 >
                   {compound.apexRevealed && revealedApexes.length > 0
@@ -356,41 +295,35 @@ export function TopBar({
             </button>
 
             {apexOpen && (
-              <div className="absolute right-0 top-full pt-1.5 w-80 z-50">
-                <div className="rounded-sm border border-[#323a47] bg-[#13161b] p-3.5 shadow-2xl tactical-corners">
+              <div className="absolute left-0 lg:left-auto lg:right-0 top-full pt-1.5 w-72 sm:w-80 z-50">
+                <div className="rounded-none border-2 border-[#35312b] bg-[#1c1a17] p-3.5 shadow-[5px_5px_0px_#000]">
                   {compound.apexRevealed && revealedApexes.length > 0 ? (
                     <div className="space-y-2.5">
-                      <p className="font-display text-[11px] font-bold uppercase tracking-widest text-cyan-400">
-                        Confirmed Night 10 Apex Boss
-                        {revealedApexes.length > 1 ? 'es' : ''}
+                      <p className="font-display text-[11px] font-bold uppercase tracking-widest text-[#c86d1f]">
+                        CONFIRMED NIGHT 10 APEX
                       </p>
                       {revealedApexes.map((apex) => (
                         <div
                           key={apex.id}
-                          className="space-y-1.5 border-t border-[#262c36] pt-2 first:border-t-0 first:pt-0"
+                          className="space-y-1.5 border-t border-[#35312b] pt-2 first:border-t-0 first:pt-0"
                         >
-                          <div className="flex items-start justify-between gap-2">
-                            <h3 className="font-display text-sm font-extrabold uppercase tracking-wider text-rose-300">
-                              {apex.name}
-                            </h3>
-                            <span className="rounded-sm bg-rose-700/25 border border-rose-500/40 px-1.5 py-0.5 text-[9px] font-bold uppercase text-rose-300">
-                              APEX
-                            </span>
-                          </div>
+                          <h3 className="font-display text-sm font-bold uppercase tracking-wider text-[#d9534f]">
+                            {apex.name}
+                          </h3>
                           <div className="flex items-center gap-1.5 font-mono-num text-[11px]">
-                            <span className="rounded-sm bg-[#0b0d10] px-1.5 py-0.5 text-emerald-300 border border-[#262c36]">
+                            <span className="bg-[#12110f] px-1.5 py-0.5 text-[#9db384] border border-[#35312b]">
                               HP {apex.maxHp}
                             </span>
-                            <span className="rounded-sm bg-[#0b0d10] px-1.5 py-0.5 text-rose-300 border border-[#262c36]">
+                            <span className="bg-[#12110f] px-1.5 py-0.5 text-[#d9534f] border border-[#35312b]">
                               DMG {apex.damage}
                             </span>
                             {apex.armor > 0 && (
-                              <span className="rounded-sm bg-[#0b0d10] px-1.5 py-0.5 text-slate-300 border border-[#262c36]">
+                              <span className="bg-[#12110f] px-1.5 py-0.5 text-[#e5dcc8] border border-[#35312b]">
                                 ARMOR {apex.armor}
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] leading-relaxed text-slate-300">
+                          <p className="font-typewriter text-[11px] leading-relaxed text-[#9c9484]">
                             {apex.description}
                           </p>
                         </div>
@@ -398,13 +331,12 @@ export function TopBar({
                     </div>
                   ) : (
                     <div className="space-y-1">
-                      <p className="font-display text-xs font-bold uppercase tracking-wider text-[#e6e2d8]">
-                        Apex Threat Unidentified ({activeApexIds.length} Hidden)
+                      <p className="font-display text-xs font-bold uppercase tracking-wider text-[#e5dcc8]">
+                        APEX UNIDENTIFIED ({activeApexIds.length} HIDDEN)
                       </p>
-                      <p className="text-[11px] text-slate-400 leading-relaxed">
-                        Build the <strong className="text-cyan-300">Radio Dish</strong>{' '}
-                        Compound Building during Day to scout the Night 10 Apex
-                        boss{activeApexIds.length > 1 ? 'es' : ''} early.
+                      <p className="font-typewriter text-[11px] text-[#9c9484] leading-relaxed">
+                        Build the <strong className="text-[#c86d1f]">Radio Dish</strong>{' '}
+                        during Day to intercept Night 10 Apex telemetry early.
                       </p>
                     </div>
                   )}
@@ -419,100 +351,87 @@ export function TopBar({
               type="button"
               id="phase-action-btn"
               onClick={handlePhaseAction}
-              className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1 font-display text-xs font-extrabold tracking-wider uppercase transition-all cursor-pointer shadow-sm ${
+              className={`rounded-none border-2 border-[#000] px-3 py-1 font-display text-xs font-bold tracking-[0.1em] uppercase shadow-[2px_2px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-all cursor-pointer ${
                 phase === 'DAY'
-                  ? 'bg-amber-600 text-zinc-950 hover:bg-amber-500 active:scale-[0.98]'
-                  : 'bg-rose-700 text-[#e6e2d8] hover:bg-rose-600 active:scale-[0.98]'
+                  ? 'bg-[#c86d1f] text-[#12110f] hover:bg-[#d97b29]'
+                  : 'bg-[#9b1c1c] text-[#e5dcc8] hover:bg-[#b52222]'
               }`}
             >
-              {phase === 'DAY' ? (
-                <span>End Day &rarr; Face Dusk</span>
-              ) : (
-                <>
-                  <Swords className="h-3.5 w-3.5" />
-                  <span>Resolve Horde</span>
-                </>
-              )}
+              {phase === 'DAY' ? 'END DAY → DUSK' : 'RESOLVE HORDE'}
             </button>
           )}
 
-          {/* SFX Mute Toggle */}
-          <button
-            type="button"
-            id="toggle-sfx-btn"
-            onClick={() => toggleSfxMuted()}
-            aria-pressed={sfxMuted}
-            title={sfxMuted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
-            className={`inline-flex items-center gap-1 rounded-sm border px-2 py-1 font-display text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-              sfxMuted
-                ? 'border-[#262c36] bg-[#0e1116] text-slate-500 hover:border-slate-500 hover:text-slate-300'
-                : 'border-emerald-500/40 bg-emerald-950/30 text-emerald-300 hover:border-emerald-400/60 hover:bg-emerald-950/50'
-            }`}
-          >
-            {sfxMuted ? (
-              <VolumeX className="h-3.5 w-3.5 text-slate-500" />
-            ) : (
-              <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
-            )}
-            <span className="hidden xl:inline">
-              {sfxMuted ? 'SFX OFF' : 'SFX ON'}
-            </span>
-          </button>
+          {/* Compact Utility Cluster */}
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              id="toggle-sfx-btn"
+              onClick={() => toggleSfxMuted()}
+              aria-pressed={sfxMuted}
+              title={sfxMuted ? 'Unmute Sound Effects' : 'Mute Sound Effects'}
+              className={`inline-flex items-center gap-1 rounded-none border-2 px-1.5 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                sfxMuted
+                  ? 'border-[#35312b] bg-[#12110f] text-[#9c9484]'
+                  : 'border-[#4d5d42] bg-[#4d5d42]/25 text-[#e5dcc8]'
+              }`}
+            >
+              {sfxMuted ? (
+                <VolumeX className="h-3.5 w-3.5" />
+              ) : (
+                <Volume2 className="h-3.5 w-3.5 text-[#9db384]" />
+              )}
+              <span className="hidden xl:inline">
+                {sfxMuted ? 'SFX OFF' : 'SFX ON'}
+              </span>
+            </button>
 
-          {/* Board Tour Replay */}
-          <button
-            type="button"
-            id="open-board-tour-btn"
-            onClick={onOpenTour}
-            title="Replay Interactive 5-Step Board Tour"
-            className="inline-flex items-center gap-1 rounded-sm border border-[#2c3340] bg-[#13161b] px-2 py-1 font-display text-[11px] font-bold uppercase tracking-wider text-amber-300 hover:border-amber-500/50 hover:bg-amber-600/15 transition-colors cursor-pointer"
-          >
-            <Compass className="h-3.5 w-3.5 text-amber-400" />
-            <span className="hidden xl:inline">Tour</span>
-          </button>
+            <button
+              type="button"
+              id="open-board-tour-btn"
+              onClick={onOpenTour}
+              title="Replay Interactive 5-Step Board Tour"
+              className="inline-flex items-center gap-1 rounded-none border-2 border-[#35312b] bg-[#1c1a17] px-1.5 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider text-[#e5dcc8] hover:border-[#c86d1f] transition-colors cursor-pointer"
+            >
+              <Compass className="h-3.5 w-3.5 text-[#c86d1f]" />
+              <span className="hidden xl:inline">TOUR</span>
+            </button>
 
-          {/* Field Manual */}
-          <button
-            type="button"
-            id="open-field-manual-btn"
-            onClick={onOpenManual}
-            title="Open Field Manual"
-            className="inline-flex items-center gap-1 rounded-sm border border-[#2c3340] bg-[#13161b] px-2 py-1 font-display text-[11px] font-bold uppercase tracking-wider text-cyan-200 hover:border-cyan-500/50 hover:bg-cyan-600/15 transition-colors cursor-pointer"
-          >
-            <HelpCircle className="h-3.5 w-3.5 text-cyan-400" />
-            <span className="hidden xl:inline">Manual</span>
-          </button>
+            <button
+              type="button"
+              id="open-field-manual-btn"
+              onClick={onOpenManual}
+              title="Open Field Manual"
+              className="inline-flex items-center gap-1 rounded-none border-2 border-[#35312b] bg-[#1c1a17] px-1.5 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider text-[#e5dcc8] hover:border-[#c86d1f] transition-colors cursor-pointer"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-[#9c9484]" />
+              <span className="hidden xl:inline">MANUAL</span>
+            </button>
 
-          {/* Combat Log */}
-          <button
-            type="button"
-            id="toggle-combat-log-btn"
-            onClick={onToggleLog}
-            title="Toggle Combat Log"
-            className={`inline-flex items-center gap-1 rounded-sm border px-2 py-1 font-display text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-              logOpen
-                ? 'bg-[#222833] border-slate-500 text-[#e6e2d8]'
-                : 'bg-[#13161b] border-[#2c3340] text-slate-300 hover:bg-[#1a1f27] hover:text-[#e6e2d8]'
-            }`}
-          >
-            <ScrollText className="h-3.5 w-3.5 text-slate-400" />
-            <span className="hidden xl:inline">Log</span>
-            <span className="font-mono-num rounded-sm bg-[#0b0d10] px-1 text-[10px] text-slate-400">
-              {combatLogCount}
-            </span>
-          </button>
+            <button
+              type="button"
+              id="toggle-combat-log-btn"
+              onClick={onToggleLog}
+              title="Toggle Combat Log"
+              className={`inline-flex items-center gap-1 rounded-none border-2 px-1.5 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                logOpen
+                  ? 'border-[#c86d1f] bg-[#24211d] text-[#e5dcc8]'
+                  : 'border-[#35312b] bg-[#1c1a17] text-[#9c9484] hover:text-[#e5dcc8]'
+              }`}
+            >
+              <ScrollText className="h-3.5 w-3.5" />
+              <span className="font-mono-num text-[10px]">{combatLogCount}</span>
+            </button>
 
-          {/* New Game */}
-          <button
-            type="button"
-            id="new-game-btn"
-            onClick={handleNewGame}
-            title="Return to Setup Screen"
-            className="inline-flex items-center gap-1 rounded-sm border border-[#2c3340] bg-[#13161b] px-2 py-1 font-display text-[11px] font-bold uppercase tracking-wider text-slate-300 hover:border-rose-500/45 hover:text-rose-200 transition-colors cursor-pointer"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span className="hidden 2xl:inline">New Game</span>
-          </button>
+            <button
+              type="button"
+              id="new-game-btn"
+              onClick={handleNewGame}
+              title="Return to Title Screen"
+              className="inline-flex items-center rounded-none border-2 border-[#35312b] bg-[#1c1a17] px-1.5 py-0.5 text-[#9c9484] hover:border-[#9b1c1c] hover:text-[#e5dcc8] transition-colors cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </div>
     </header>

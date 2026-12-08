@@ -400,48 +400,62 @@ export const APEX_DECK_IDS: readonly ZombieId[] = [
   'the_behemoth',
 ];
 
-/** Night 1–10 Wave Table specifying per-tower zombie draws and the Night 10 Apex assault. */
+/** Night 1–10 Wave Table specifying per-tower zombie spawns, threat intel, and the Night 10 Apex assault. */
 export const WAVE_TABLE: readonly WaveConfig[] = [
   {
     night: 1,
     name: 'First Contact',
-    drawsPerTower: { tier1: 2, tier2: 0, tier3: 0 },
+    guaranteedSpawns: ['shambler', 'runner'],
+    drawsPerTower: { tier1: 0, tier2: 0, tier3: 0 },
     spawnApex: false,
-    description: 'Each active Tower draws 2 Tier 1 zombies.',
+    threatTag: '2 HOSTILES • FAST RUNNER INBOUND',
+    description:
+      'Each active Tower faces 1 Shambler and 1 Runner (forces early arm-vs-defend decisions).',
   },
   {
     night: 2,
-    name: 'Gathering Dead',
+    name: 'Armored Advance',
+    guaranteedSpawns: ['riot_zombie'],
     drawsPerTower: { tier1: 2, tier2: 0, tier3: 0 },
     spawnApex: false,
-    description: 'Each active Tower draws 2 Tier 1 zombies.',
+    threatTag: '3 HOSTILES • ARMORED SPOTTED',
+    description:
+      'Each active Tower faces 1 Armored Riot Zombie and 2 Tier 1 zombies.',
   },
   {
     night: 3,
-    name: 'Swarm at the Perimeter',
-    drawsPerTower: { tier1: 3, tier2: 0, tier3: 0 },
+    name: 'Toxic Escalation',
+    guaranteedSpawns: ['spitter'],
+    drawsPerTower: { tier1: 2, tier2: 1, tier3: 0 },
     spawnApex: false,
-    description: 'Each active Tower draws 3 Tier 1 zombies.',
+    threatTag: '4 HOSTILES • ACID SPITTER & SPECIALS',
+    description:
+      'Each active Tower faces 1 Acid Spitter, 2 Tier 1 zombies, and 1 Tier 2 threat.',
   },
   {
     night: 4,
-    name: 'Mutated Vanguard',
-    drawsPerTower: { tier1: 2, tier2: 1, tier3: 0 },
+    name: 'Mini-Surge',
+    guaranteedSpawns: ['bruiser'],
+    drawsPerTower: { tier1: 1, tier2: 2, tier3: 0 },
     spawnApex: false,
-    description: 'Each active Tower draws 2 Tier 1 and 1 Tier 2 zombie.',
+    threatTag: 'MINI-SURGE (4) • HEAVY BRUISER DETECTED',
+    description:
+      'Early skill-check Mini-Surge: 1 Bruiser (6 HP), 1 Tier 1, and 2 Tier 2 zombies per Tower.',
   },
   {
     night: 5,
     name: 'Escalation',
-    drawsPerTower: { tier1: 1, tier2: 2, tier3: 0 },
+    drawsPerTower: { tier1: 2, tier2: 2, tier3: 0 },
     spawnApex: false,
-    description: 'Each active Tower draws 1 Tier 1 and 2 Tier 2 zombies.',
+    threatTag: '4 HOSTILES • MIXED TIER 2 WAVE',
+    description: 'Each active Tower draws 2 Tier 1 and 2 Tier 2 zombies.',
   },
   {
     night: 6,
     name: 'Breach Pressure',
     drawsPerTower: { tier1: 0, tier2: 3, tier3: 0 },
     spawnApex: false,
+    threatTag: '3 TIER 2 HOSTILES • BREACH PRESSURE',
     description: 'Each active Tower draws 3 Tier 2 zombies.',
   },
   {
@@ -449,6 +463,7 @@ export const WAVE_TABLE: readonly WaveConfig[] = [
     name: 'Heavy Horrors',
     drawsPerTower: { tier1: 0, tier2: 2, tier3: 1 },
     spawnApex: false,
+    threatTag: '3 HOSTILES • TIER 3 HORROR INBOUND',
     description: 'Each active Tower draws 2 Tier 2 and 1 Tier 3 zombie.',
   },
   {
@@ -456,6 +471,7 @@ export const WAVE_TABLE: readonly WaveConfig[] = [
     name: 'Relentless Siege',
     drawsPerTower: { tier1: 0, tier2: 1, tier3: 2 },
     spawnApex: false,
+    threatTag: '3 HOSTILES • HEAVY TIER 3 SIEGE',
     description: 'Each active Tower draws 1 Tier 2 and 2 Tier 3 zombies.',
   },
   {
@@ -463,6 +479,7 @@ export const WAVE_TABLE: readonly WaveConfig[] = [
     name: 'Eve of Extinction',
     drawsPerTower: { tier1: 0, tier2: 0, tier3: 3 },
     spawnApex: false,
+    threatTag: '3 TIER 3 ELITES • FINAL WAVE BEFORE APEX',
     description: 'Each active Tower draws 3 Tier 3 zombies.',
   },
   {
@@ -470,6 +487,7 @@ export const WAVE_TABLE: readonly WaveConfig[] = [
     name: 'Apex Assault',
     drawsPerTower: { tier1: 0, tier2: 0, tier3: 2 },
     spawnApex: true,
+    threatTag: 'APEX ASSAULT • EXTRACTION IMMINENT',
     description:
       'Each active Tower draws 2 Tier 3 zombies, and the Active Apex Boss(es) enter the battle.',
   },

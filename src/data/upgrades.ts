@@ -11,6 +11,9 @@ export const MAX_TOWER_UPGRADES = 3;
 /** Additional Scrap cost added to Shared Compound Buildings per extra player beyond 1. */
 export const COMPOUND_EXTRA_PLAYER_COST_STEP = 2;
 
+/** Active Night Scrap cost to fire a Flare Shell from the Flare Launcher. */
+export const FLARE_SHELL_COST = 2;
+
 /** 6 individual Tower Upgrades (max 3 per Tower). */
 export const TOWER_UPGRADES: Record<TowerUpgradeId, TowerUpgradeDef> = {
   reinforced_concrete: {
@@ -61,7 +64,7 @@ export const TOWER_UPGRADES: Record<TowerUpgradeId, TowerUpgradeDef> = {
   sniper_nest: {
     id: 'sniper_nest',
     name: 'Sniper Nest',
-    cost: 6,
+    cost: 8,
     effect: {
       type: 'WEAPON_BOOST_AND_ADJACENT_RANGE',
       bonusDamage: 1,
@@ -72,7 +75,7 @@ export const TOWER_UPGRADES: Record<TowerUpgradeId, TowerUpgradeDef> = {
   supply_locker: {
     id: 'supply_locker',
     name: 'Supply Locker',
-    cost: 6,
+    cost: 8,
     effect: {
       type: 'DAWN_HAND_SIZE_BONUS',
       extraCards: 1,
@@ -129,7 +132,7 @@ export const COMPOUND_BUILDINGS: Record<CompoundBuildingId, CompoundBuildingDef>
   solar_grid: {
     id: 'solar_grid',
     name: 'Solar Grid',
-    baseCost: 6,
+    baseCost: 8,
     effect: {
       type: 'DAWN_SCRAP_PER_PLAYER',
       scrapPerPlayer: 1,
@@ -140,7 +143,7 @@ export const COMPOUND_BUILDINGS: Record<CompoundBuildingId, CompoundBuildingDef>
   compound_armory: {
     id: 'compound_armory',
     name: 'Compound Armory',
-    baseCost: 6,
+    baseCost: 8,
     effect: {
       type: 'AUTO_ARMED_SURVIVOR_PER_DAY',
       countPerPlayerPerDay: 1,
@@ -151,12 +154,15 @@ export const COMPOUND_BUILDINGS: Record<CompoundBuildingId, CompoundBuildingDef>
   flare_launcher: {
     id: 'flare_launcher',
     name: 'Flare Launcher',
-    baseCost: 7,
+    baseCost: 12,
     effect: {
       type: 'TEAM_FLARE_AOE_ONCE_PER_NIGHT',
       damage: 2,
+      scrapCost: FLARE_SHELL_COST,
+      stripsAmbush: true,
     },
-    description: 'Once per Night, team deals 2 DMG to all zombies in 1 lane.',
+    description:
+      'Active Night ability (once/Night, -2 Scrap): deal 2 DMG to all zombies in 1 target lane & strip Ambush.',
   },
 };
 

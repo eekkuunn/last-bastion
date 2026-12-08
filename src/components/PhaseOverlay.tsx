@@ -48,49 +48,48 @@ export function PhaseOverlay() {
       <div
         className={`absolute inset-0 ${
           isDusk
-            ? 'animate-phase-backdrop-dusk bg-gradient-to-b from-indigo-950/55 via-rose-950/35 to-transparent'
-            : 'animate-phase-backdrop-dawn bg-gradient-to-b from-amber-600/30 via-amber-900/20 to-transparent'
+            ? 'animate-phase-backdrop-dusk bg-gradient-to-b from-[#2b0c0c]/60 via-[#1c1a17]/40 to-transparent'
+            : 'animate-phase-backdrop-dawn bg-gradient-to-b from-[#c86d1f]/30 via-[#1c1a17]/20 to-transparent'
         }`}
       />
 
       {/* Horizontal Tactical Banner */}
       <div
-        className={`relative w-full max-w-2xl px-6 py-4 border-y-2 shadow-2xl backdrop-blur-[2px] ${
+        className={`relative w-full max-w-2xl px-6 py-4 border-y-2 shadow-[6px_6px_0px_#000] ${
           isDusk
-            ? 'animate-phase-banner-dusk border-rose-500/80 bg-[#120b0e]/92'
-            : 'animate-phase-banner-dawn border-amber-500/80 bg-[#17130c]/92'
+            ? 'animate-phase-banner-dusk border-[#9b1c1c] bg-[#1c1a17]/96'
+            : 'animate-phase-banner-dawn border-[#c86d1f] bg-[#1c1a17]/96'
         }`}
       >
-        {/* Subtle edge accent bars */}
         <div
-          className={`absolute inset-y-0 left-0 w-1.5 ${
-            isDusk ? 'bg-rose-600' : 'bg-amber-500'
+          className={`absolute inset-y-0 left-0 w-2 ${
+            isDusk ? 'bg-[#9b1c1c]' : 'bg-[#c86d1f]'
           }`}
         />
         <div
-          className={`absolute inset-y-0 right-0 w-1.5 ${
-            isDusk ? 'bg-rose-600' : 'bg-amber-500'
+          className={`absolute inset-y-0 right-0 w-2 ${
+            isDusk ? 'bg-[#9b1c1c]' : 'bg-[#c86d1f]'
           }`}
         />
 
         <div className="flex items-center justify-center gap-3 text-center">
           {isDusk ? (
-            <Moon className="h-6 w-6 shrink-0 text-rose-400" />
+            <Moon className="h-6 w-6 shrink-0 text-[#d9534f]" />
           ) : (
-            <Sunrise className="h-6 w-6 shrink-0 text-amber-400" />
+            <Sunrise className="h-6 w-6 shrink-0 text-[#c86d1f]" />
           )}
 
           <div>
             <p
-              className={`font-mono-num text-[11px] font-bold uppercase tracking-[0.28em] ${
-                isDusk ? 'text-rose-400' : 'text-amber-400'
+              className={`font-mono-num text-[11px] font-bold uppercase tracking-[0.26em] ${
+                isDusk ? 'text-[#d9534f]' : 'text-[#c86d1f]'
               }`}
             >
               {isDusk
                 ? `NIGHT ${active.round} // PERIMETER ALERT`
                 : `DAY ${active.round} // EXTRACTION COUNTDOWN`}
             </p>
-            <h2 className="mt-0.5 font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-[0.14em] text-[#e6e2d8] leading-none">
+            <h2 className="mt-0.5 font-display text-2xl sm:text-3xl font-bold uppercase tracking-[0.12em] text-[#e5dcc8] leading-none">
               {isDusk
                 ? `NIGHT ${active.round} // DUSK FALLS — HORDE APPROACHING`
                 : `DAY ${active.round} // DAWN BREAKS`}

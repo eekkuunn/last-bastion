@@ -104,21 +104,21 @@ export function DeckPile({
 
   const badgeColors =
     variant === 'draw'
-      ? 'border-cyan-500/65 bg-[#0b0d10] text-cyan-300'
+      ? 'border-[#35312b] bg-[#12110f] text-[#e5dcc8]'
       : variant === 'discard'
-        ? 'border-amber-500/65 bg-[#0b0d10] text-amber-300'
+        ? 'border-[#c86d1f] bg-[#12110f] text-[#c86d1f]'
         : variant === 'lost'
-          ? 'border-rose-500/65 bg-[#0b0d10] text-rose-300'
-          : 'border-amber-500/70 bg-[#0b0d10] text-amber-300';
+          ? 'border-[#9b1c1c] bg-[#12110f] text-[#d9534f]'
+          : 'border-[#c86d1f] bg-[#12110f] text-[#c86d1f]';
 
   const edgeColor =
     variant === 'draw'
-      ? 'border-cyan-900/70 bg-[#151b24]'
+      ? 'border-[#35312b] bg-[#1c1a17]'
       : variant === 'discard'
-        ? 'border-amber-900/65 bg-[#1b1814]'
+        ? 'border-[#4a3928] bg-[#211c16]'
         : variant === 'lost'
-          ? 'border-rose-950 bg-[#1a1013]'
-          : 'border-amber-900/75 bg-[#201911]';
+          ? 'border-[#4d1c1c] bg-[#1c1212]'
+          : 'border-[#543a1f] bg-[#211a12]';
 
   const InteractiveTag = onClick ? 'button' : 'div';
   const topCard = topCardId ? CARDS[topCardId] : null;
@@ -154,7 +154,7 @@ export function DeckPile({
               style={{
                 transform: `translate(${depth * 1.5}px, ${depth * 2}px)`,
               }}
-              className={`pointer-events-none absolute inset-0 rounded-md border shadow-sm ${edgeColor}`}
+              className={`pointer-events-none absolute inset-0 rounded-none border-2 shadow-sm ${edgeColor}`}
             />
           );
         })}
@@ -162,136 +162,120 @@ export function DeckPile({
         {/* Top Card Surface (or Empty Dashed Playmat Card Slot) */}
         {count === 0 ? (
           <div
-            className={`relative flex h-full w-full flex-col items-center justify-center rounded-md border border-dashed bg-[#0b0d10]/70 p-1.5 text-center ${
+            className={`relative flex h-full w-full flex-col items-center justify-center rounded-none border-2 border-dashed bg-[#12110f]/80 p-1.5 text-center ${
               variant === 'lost'
-                ? 'border-rose-900/60 text-rose-500/50'
+                ? 'border-[#4d1c1c] text-[#9b1c1c]'
                 : variant === 'discard'
-                  ? 'border-amber-900/55 text-amber-500/45'
+                  ? 'border-[#35312b] text-[#9c9484]'
                   : variant === 'scavenge'
-                    ? 'border-amber-800/55 text-amber-500/50'
-                    : 'border-cyan-900/55 text-cyan-500/50'
+                    ? 'border-[#543a1f] text-[#c86d1f]'
+                    : 'border-[#35312b] text-[#9c9484]'
             }`}
           >
             {variant === 'lost' ? (
-              <Flame className="h-4 w-4 opacity-50" />
+              <Flame className="h-4 w-4 opacity-60" />
             ) : variant === 'discard' ? (
-              <Shield className="h-4 w-4 opacity-45" />
+              <Shield className="h-4 w-4 opacity-50" />
             ) : variant === 'scavenge' ? (
-              <Compass className="h-4 w-4 opacity-45" />
+              <Compass className="h-4 w-4 opacity-50" />
             ) : (
-              <Skull className="h-4 w-4 opacity-45" />
+              <Skull className="h-4 w-4 opacity-50" />
             )}
-            <span className="mt-1 font-display text-[9px] font-bold uppercase tracking-widest opacity-70">
-              Empty
+            <span className="mt-1 font-display text-[9px] font-bold uppercase tracking-widest opacity-80">
+              EMPTY
             </span>
           </div>
         ) : variant === 'discard' && topCard && topAccent ? (
           /* Resting Pile: Top Discarded Card Face-Up */
           <div
-            className={`relative flex h-full w-full flex-col justify-between overflow-hidden rounded-md border-2 bg-gradient-to-b from-[#171b22] to-[#0e1116] p-1.5 text-left shadow-lg ${topAccent.border}`}
+            className={`relative flex h-full w-full flex-col justify-between overflow-hidden rounded-none border-2 bg-[#1c1a17] p-1.5 text-left shadow-[3px_3px_0px_#000] ${topAccent.border}`}
           >
-            <div className="pointer-events-none absolute inset-[2px] rounded-[4px] border border-white/10" />
             <div className="relative z-10">
-              <p className="font-display text-[10px] font-extrabold uppercase leading-tight text-[#e6e2d8] line-clamp-2">
+              <p className="font-display text-[10px] font-bold uppercase leading-tight text-[#e5dcc8] line-clamp-2">
                 {topCard.name}
               </p>
-              <span
-                className={`mt-0.5 inline-block rounded-sm px-1 py-[1px] text-[7px] font-extrabold uppercase tracking-wider ${topAccent.bar}`}
-              >
+              <span className="mt-0.5 inline-block bg-[#12110f] border border-[#35312b] px-1 py-[1px] font-mono-num text-[7px] font-bold uppercase text-[#c86d1f]">
                 {topCard.category.replace('_', ' ')}
               </span>
             </div>
-            <div className="relative z-10 flex items-center justify-center rounded-sm border border-white/8 bg-black/35 py-2">
-              <span className={`font-display text-[9px] font-bold uppercase tracking-widest ${topAccent.text}`}>
+            <div className="relative z-10 flex items-center justify-center border border-[#35312b] bg-[#12110f] py-2">
+              <span className="font-display text-[9px] font-bold uppercase tracking-widest text-[#e5dcc8]">
                 TOP CARD
               </span>
             </div>
-            <p className="relative z-10 text-[7px] leading-tight text-slate-400 line-clamp-2">
+            <p className="relative z-10 font-typewriter text-[7px] leading-tight text-[#9c9484] line-clamp-2">
               {topCard.description}
             </p>
           </div>
         ) : variant === 'lost' ? (
-          /* Lost Pile: Charred Crimson Card Stack with Skull/Burn Emblem */
-          <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-md border-2 border-rose-700/75 bg-gradient-to-b from-[#241016] via-[#170b0f] to-[#0d0709] p-2 shadow-lg">
-            <div
-              className="pointer-events-none absolute inset-0 opacity-40"
-              style={{
-                background:
-                  'radial-gradient(circle at 50% 45%, rgba(225,29,72,0.45) 0%, transparent 72%)',
-              }}
-            />
-            <div className="pointer-events-none absolute inset-[3px] rounded-[4px] border border-rose-500/25" />
+          /* Lost Pile: Charred Crimson Card Stack */
+          <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-none border-2 border-[#9b1c1c] bg-[#1d1212] p-2 shadow-[3px_3px_0px_#000]">
+            <div className="pointer-events-none absolute inset-[3px] border border-[#9b1c1c]/40" />
             <div className="relative z-10 flex flex-col items-center">
-              <div className="relative flex h-9 w-9 items-center justify-center rounded-sm border border-rose-500/40 bg-rose-950/70">
-                <Skull className="h-5 w-5 text-rose-400" />
-                <Flame className="absolute -top-1.5 -right-1.5 h-3.5 w-3.5 text-amber-500" />
+              <div className="relative flex h-8 w-8 items-center justify-center border border-[#9b1c1c] bg-[#12110f]">
+                <Skull className="h-4 w-4 text-[#d9534f]" />
+                <Flame className="absolute -top-1.5 -right-1.5 h-3.5 w-3.5 text-[#c86d1f]" />
               </div>
-              <span className="mt-1.5 font-display text-[9px] font-extrabold uppercase tracking-widest text-rose-300/90">
-                PERMANENT
+              <span className="mt-1.5 font-display text-[9px] font-bold uppercase tracking-widest text-[#d9534f]">
+                LOST
               </span>
             </div>
           </div>
         ) : variant === 'scavenge' ? (
-          /* Town Scavenge Deck: Weathered Amber / Hazard-Striped Town Stack */
-          <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-md border-2 border-amber-600/75 bg-gradient-to-b from-[#231b11] via-[#17130e] to-[#0f0c09] shadow-lg">
-            <div className="h-2 w-full hazard-stripes border-b border-amber-500/40" />
+          /* Town Scavenge Deck: Weathered Ochre / Hazard-Striped Stack */
+          <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-none border-2 border-[#c86d1f] bg-[#1c1813] shadow-[3px_3px_0px_#000]">
+            <div className="h-2 w-full hazard-stripes border-b border-[#12110f]" />
             <div className="relative flex flex-1 flex-col items-center justify-center px-1 text-center">
-              <div className="flex h-8 w-8 items-center justify-center rounded-sm border border-amber-500/45 bg-amber-950/60">
-                <Compass className="h-4 w-4 text-amber-400" />
-              </div>
-              <span className="mt-1 font-display text-[9px] font-extrabold uppercase tracking-widest text-amber-200/90 leading-none">
+              <Compass className="h-5 w-5 text-[#c86d1f]" />
+              <span className="mt-1 font-display text-[9px] font-bold uppercase tracking-widest text-[#e5dcc8] leading-none">
                 TOWN
               </span>
             </div>
-            <div className="h-2 w-full hazard-stripes border-t border-amber-500/40" />
+            <div className="h-2 w-full hazard-stripes border-t border-[#12110f]" />
           </div>
         ) : (
-          /* Draw Pile: Dark Tactical Card Back with Last Bastion Crest */
-          <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-md border-2 border-[#394558] bg-gradient-to-b from-[#1a202b] via-[#12161e] to-[#0c0f15] p-2 shadow-lg group-hover:border-cyan-400/70 transition-colors">
-            {/* Subtle diagonal tactical weave */}
+          /* Draw Pile: Weathered Card Back with Watchtower Crest */
+          <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-none border-2 border-[#35312b] bg-[#1c1a17] p-2 shadow-[3px_3px_0px_#000] group-hover:border-[#c86d1f] transition-colors">
             <div
-              className="pointer-events-none absolute inset-0 opacity-25"
+              className="pointer-events-none absolute inset-0 opacity-20"
               style={{
                 backgroundImage:
-                  'repeating-linear-gradient(45deg, rgba(148,163,184,0.16) 0 1px, transparent 1px 6px)',
+                  'repeating-linear-gradient(45deg, rgba(229,220,200,0.16) 0 1px, transparent 1px 6px)',
               }}
             />
-            <div className="pointer-events-none absolute inset-[3px] rounded-[4px] border border-cyan-400/20" />
-            {/* Last Bastion Watchtower/Skull Crest */}
+            <div className="pointer-events-none absolute inset-[3px] border border-[#35312b]" />
             <div className="relative z-10 flex flex-col items-center">
-              <div className="flex h-9 w-9 items-center justify-center rounded-sm border border-cyan-500/40 bg-[#0b0d10]/85 shadow-inner">
-                <svg
-                  viewBox="0 0 32 32"
-                  className="h-6 w-6 text-amber-400"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M9 27 L11 12 L21 12 L23 27 Z"
-                    fill="currentColor"
-                    fillOpacity="0.18"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                  />
-                  <path
-                    d="M8 12 L10 6 L22 6 L24 12 Z"
-                    fill="currentColor"
-                    fillOpacity="0.3"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                  />
-                  <rect x="13" y="8" width="6" height="2" fill="#67e8f9" />
-                  <line
-                    x1="6"
-                    y1="27"
-                    x2="26"
-                    y2="27"
-                    stroke="#67e8f9"
-                    strokeWidth="1.5"
-                  />
-                </svg>
-              </div>
-              <span className="mt-1.5 font-display text-[8px] font-extrabold uppercase tracking-[0.2em] text-slate-300">
+              <svg
+                viewBox="0 0 32 32"
+                className="h-7 w-7 text-[#c86d1f]"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M9 27 L11 12 L21 12 L23 27 Z"
+                  fill="currentColor"
+                  fillOpacity="0.18"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                />
+                <path
+                  d="M8 12 L10 6 L22 6 L24 12 Z"
+                  fill="currentColor"
+                  fillOpacity="0.3"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                />
+                <rect x="13" y="8" width="6" height="2" fill="#e5dcc8" />
+                <line
+                  x1="6"
+                  y1="27"
+                  x2="26"
+                  y2="27"
+                  stroke="#e5dcc8"
+                  strokeWidth="1.5"
+                />
+              </svg>
+              <span className="mt-1 font-display text-[9px] font-bold uppercase tracking-[0.2em] text-[#e5dcc8]">
                 BASTION
               </span>
             </div>
@@ -300,14 +284,14 @@ export function DeckPile({
 
         {/* Corner Count Badge */}
         <span
-          className={`font-mono-num absolute -top-2 -right-2 z-20 flex min-w-[22px] items-center justify-center rounded-sm border px-1 py-0.5 text-[10px] font-extrabold shadow-md ${badgeColors}`}
+          className={`font-mono-num absolute -top-2 -right-2 z-20 flex min-w-[22px] items-center justify-center rounded-none border-2 px-1 py-0.5 text-[10px] font-bold shadow-[2px_2px_0px_#000] ${badgeColors}`}
         >
           {count}
         </span>
       </div>
 
       {/* Micro Pile Label */}
-      <span className="mt-1.5 font-display text-[10px] font-extrabold uppercase tracking-widest text-slate-400 group-hover:text-[#e6e2d8] transition-colors">
+      <span className="mt-1.5 font-display text-[10px] font-bold uppercase tracking-widest text-[#9c9484] group-hover:text-[#e5dcc8] transition-colors">
         {label}
       </span>
     </InteractiveTag>
