@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  BookOpen,
   Building2,
   Compass,
   Film,
@@ -11,6 +12,10 @@ import {
 } from 'lucide-react';
 import { useGameStore } from '../engine/store';
 import type { GameMode } from '../engine/types';
+import {
+  ONBOARDING_STORAGE_KEY,
+  OnboardingModal,
+} from './OnboardingModal';
 
 const DEFAULT_NAMES = ['Commander', 'Vanguard', 'Warden', 'Sentinel'];
 
@@ -18,11 +23,20 @@ interface SetupScreenProps {
   onWatchIntro?: () => void;
 }
 
+function isOnboardingAlreadyDismissed(): boolean {
+  try {
+    return window.localStorage.getItem(ONBOARDING_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 export function SetupScreen({ onWatchIntro }: SetupScreenProps) {
   const startNewGame = useGameStore((s) => s.startNewGame);
 
   const [playerCount, setPlayerCount] = useState<1 | 2 | 3 | 4>(1);
   const [names, setNames] = useState<string[]>([...DEFAULT_NAMES]);
+  const [howToPlayOpen, setHowToPlayOpen] = useState<boolean>(false);
 
   const mode: GameMode = playerCount === 1 ? 'SOLO' : 'MULTIPLAYER';
   const scavengeCards = playerCount >= 3 ? 60 : 30;
@@ -37,6 +51,19 @@ export function SetupScreen({ onWatchIntro }: SetupScreenProps) {
     });
   };
 
+  const handleCloseHowToPlay = (dontShowAgain: boolean) => {
+    setHowToPlayOpen(false);
+    try {
+      if (dontShowAgain) {
+        window.localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
+      } else {
+        window.localStorage.removeItem(ONBOARDING_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  };
+
   const handleStart = (e: React.FormEvent) => {
     e.preventDefault();
     const activeNames = names
@@ -49,7 +76,7 @@ export function SetupScreen({ onWatchIntro }: SetupScreenProps) {
     <main className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-2xl rounded-2xl border border-zinc-800 bg-zinc-900/95 p-6 sm:p-8 shadow-2xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-zinc-800 pb-5">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-800 pb-5">
           <div className="flex items-center gap-3.5 min-w-0 flex-1">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-zinc-950 border border-zinc-700 text-amber-400">
               <Skull className="h-6 w-6" />
@@ -67,17 +94,29 @@ export function SetupScreen({ onWatchIntro }: SetupScreenProps) {
             </div>
           </div>
 
-          {onWatchIntro && (
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              id="watch-intro-btn"
-              onClick={onWatchIntro}
-              className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950/90 px-3 py-2 text-xs font-bold uppercase tracking-wider text-zinc-200 hover:border-amber-500/50 hover:text-amber-200 transition-colors cursor-pointer"
+              id="how-to-play-btn"
+              onClick={() => setHowToPlayOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 text-xs font-bold uppercase tracking-wider text-cyan-200 hover:border-cyan-400 hover:bg-cyan-500/20 transition-colors cursor-pointer"
             >
-              <Film className="h-3.5 w-3.5 text-amber-400" />
-              <span>Watch Intro</span>
+              <BookOpen className="h-3.5 w-3.5 text-cyan-400" />
+              <span>How to Play</span>
             </button>
-          )}
+
+            {onWatchIntro && (
+              <button
+                type="button"
+                id="watch-intro-btn"
+                onClick={onWatchIntro}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950/90 px-3 py-2 text-xs font-bold uppercase tracking-wider text-zinc-200 hover:border-amber-500/50 hover:text-amber-200 transition-colors cursor-pointer"
+              >
+                <Film className="h-3.5 w-3.5 text-amber-400" />
+                <span>Watch Intro</span>
+              </button>
+            )}
+          </div>
         </div>
 
         <form onSubmit={handleStart} className="mt-6 space-y-6">
@@ -210,6 +249,12 @@ export function SetupScreen({ onWatchIntro }: SetupScreenProps) {
           </button>
         </form>
       </div>
+
+      <OnboardingModal
+        open={howToPlayOpen}
+        onClose={handleCloseHowToPlay}
+        defaultDontShowAgain={isOnboardingAlreadyDismissed()}
+      />
     </main>
   );
 }

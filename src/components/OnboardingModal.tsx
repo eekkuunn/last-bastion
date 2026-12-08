@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   ChevronLeft,
@@ -23,13 +23,26 @@ export const ONBOARDING_STORAGE_KEY = 'last_bastion_onboarding_dismissed';
 interface OnboardingModalProps {
   open: boolean;
   onClose: (dontShowAgain: boolean) => void;
+  /** Default checked state of "Don't show again" when modal opens. */
+  defaultDontShowAgain?: boolean;
 }
 
 const TOTAL_SLIDES = 4;
 
-export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
+export function OnboardingModal({
+  open,
+  onClose,
+  defaultDontShowAgain = true,
+}: OnboardingModalProps) {
   const [slide, setSlide] = useState(0);
-  const [dontShowAgain, setDontShowAgain] = useState(true);
+  const [dontShowAgain, setDontShowAgain] = useState(defaultDontShowAgain);
+
+  useEffect(() => {
+    if (open) {
+      setSlide(0);
+      setDontShowAgain(defaultDontShowAgain);
+    }
+  }, [open, defaultDontShowAgain]);
 
   if (!open) return null;
 

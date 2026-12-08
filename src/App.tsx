@@ -20,6 +20,7 @@ export default function App() {
   const [showIntro, setShowIntro] = useState<boolean>(() =>
     shouldPlayIntroThisSession(),
   );
+  const [skipIntroGate, setSkipIntroGate] = useState<boolean>(false);
   const [introReplayCount, setIntroReplayCount] = useState<number>(0);
 
   const handleIntroFinish = useCallback(() => {
@@ -32,6 +33,7 @@ export default function App() {
   }, []);
 
   const handleWatchIntro = useCallback(() => {
+    setSkipIntroGate(true);
     setIntroReplayCount((c) => c + 1);
     setShowIntro(true);
   }, []);
@@ -40,6 +42,7 @@ export default function App() {
     return (
       <IntroVideo
         key={introReplayCount}
+        skipGate={skipIntroGate}
         onFinish={handleIntroFinish}
       />
     );
