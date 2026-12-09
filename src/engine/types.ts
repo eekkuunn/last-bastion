@@ -172,7 +172,7 @@ export interface DeckEntry<TId extends string> {
 export interface CardInstance {
   instanceId: string;
   defId: CardId;
-  /** Free Duty Survivor granted each Dawn — exhausted at end of cycle rather than entering permanent discard/deck. */
+  /** Daily Volunteer granted free each Dawn — exhausts at Night's end rather than entering permanent discard/deck. */
   isDutySurvivor?: boolean;
 }
 
@@ -550,9 +550,15 @@ export interface PendingMilitaryCrateChoice {
 export interface DawnScavengeOutcome {
   playerId: string;
   allyName: string;
+  isDailyVolunteer?: boolean;
   weaponName: string | null;
+  wasArmed: boolean;
+  wasPaired: boolean;
   scavengeCardId: ScavengeCardId;
   scavengeCardName: string;
+  scavengeCardCategory: ScavengeCategory;
+  scavengeCardDescription: string;
+  hazardCheckType?: HazardCheckType;
   outcome: 'RETURNED' | 'SAVED_BY_FIELD_HOSPITAL' | 'LOST';
   scrapGained: number;
   towerHealed: number;

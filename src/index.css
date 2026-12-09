@@ -320,36 +320,36 @@
 @keyframes phase-banner-slide {
   0% {
     opacity: 0;
-    transform: translate3d(-48px, 0, 0) scaleY(0.85);
+    transform: translate3d(-44px, 0, 0) scaleY(0.88);
   }
-  16% {
+  12% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scaleY(1);
   }
-  78% {
+  84% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scaleY(1);
   }
   100% {
     opacity: 0;
-    transform: translate3d(48px, 0, 0) scaleY(0.92);
+    transform: translate3d(44px, 0, 0) scaleY(0.94);
   }
 }
 
 .animate-phase-backdrop-dusk {
-  animation: phase-backdrop-dusk 1.2s ease-out forwards;
+  animation: phase-backdrop-dusk 2.4s ease-out forwards;
 }
 
 .animate-phase-backdrop-dawn {
-  animation: phase-backdrop-dusk 1.0s ease-out forwards;
+  animation: phase-backdrop-dusk 1.15s ease-out forwards;
 }
 
 .animate-phase-banner-dusk {
-  animation: phase-banner-slide 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: phase-banner-slide 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .animate-phase-banner-dawn {
-  animation: phase-banner-slide 1.0s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: phase-banner-slide 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* ==========================================================================

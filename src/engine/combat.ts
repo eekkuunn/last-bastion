@@ -806,7 +806,7 @@ export function resolveHordeStrikeInPlace(state: GameState): void {
     return;
   }
 
-  // 5. Night-end cleanup: discard remaining hand (exhausting ephemeral Duty Survivors), clear temporary Barricades/Traps/bonuses.
+  // 5. Night-end cleanup: discard remaining hand (exhausting unplayed Daily Volunteers; deployed scavengers resolve at Dawn first), clear temporary Barricades/Traps/bonuses.
   for (const player of state.players) {
     if (player.hand.length > 0) {
       const permanentRemaining = player.hand.filter((c) => !c.isDutySurvivor);

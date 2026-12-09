@@ -185,7 +185,7 @@ export function createInitialGameState(config: StartGameConfig): GameState {
     `New ${config.mode} campaign started (${playerCount} player(s), ${state.scavengeDeck.length}-card Scavenge Deck, ${apexCount} hidden Apex threat(s)).`,
   );
 
-  // Start directly on Round 1, Phase: DAY, drawing opening hand of 6 cards + 1 Free Duty Survivor.
+  // Start directly on Round 1, Phase: DAY, drawing opening hand of 6 cards + 1 Daily Volunteer.
   state.phase = 'DAY';
   for (const player of state.players) {
     drawCardsForPlayer(state, player, BASE_HAND_SIZE);
@@ -193,20 +193,20 @@ export function createInitialGameState(config: StartGameConfig): GameState {
   }
   appendLog(
     state,
-    'Round 1 — DAY phase begins (+1 Free Duty Survivor per defender).',
+    'Round 1 — DAY phase begins (+1 Daily Volunteer per defender).',
   );
 
   return state;
 }
 
-/** Grant 1 ephemeral Free Dawn Duty Survivor to the start of a player's hand. */
+/** Grant 1 ephemeral Daily Volunteer (free each Dawn, exhausts at Night's end) to the start of a player's hand. */
 function grantDutySurvivor(state: GameState, player: PlayerState): void {
-  const dutyCard: CardInstance = {
+  const volunteerCard: CardInstance = {
     instanceId: allocateId(state, 'duty'),
     defId: 'survivor',
     isDutySurvivor: true,
   };
-  player.hand.unshift(dutyCard);
+  player.hand.unshift(volunteerCard);
 }
 
 // ============================================================================
@@ -359,7 +359,7 @@ export function continueDawnResolutionInPlace(state: GameState): void {
     }
   }
 
-  // All scavenge assignments across all players are resolved — clear scavenge zones, draw hands, & grant 1 Free Duty Survivor!
+  // All scavenge assignments across all players are resolved — clear scavenge zones, draw hands, & grant 1 Daily Volunteer!
   for (const player of state.players) {
     player.scavengeZone = [];
     const targetHandSize =
@@ -378,7 +378,7 @@ export function continueDawnResolutionInPlace(state: GameState): void {
   state.phase = 'DAY';
   appendLog(
     state,
-    `Round ${state.round} — DAY phase begins (+1 Free Duty Survivor per defender).`,
+    `Round ${state.round} — DAY phase begins (+1 Daily Volunteer per defender).`,
   );
 }
 
@@ -395,11 +395,12 @@ function resolveScavengeOutcomeInPlace(
   const def = SCAVENGE_CARDS[scavengeCard.defId];
   const isDuty = Boolean(assignment.allyCard.isDutySurvivor);
   const allyName = isDuty
-    ? 'Duty Survivor'
+    ? 'Daily Volunteer'
     : CARDS[assignment.allyCard.defId].name;
   const weaponName = assignment.attachedWeapon
     ? CARDS[assignment.attachedWeapon.defId].name
     : null;
+  const wasPaired = Boolean(assignment.sentWithPartner);
 
   const report = state.dawnReport?.playerReports.find(
     (r) => r.playerId === player.id,
@@ -431,7 +432,7 @@ function resolveScavengeOutcomeInPlace(
         passed = false;
       }
     } else if (hazard.checkType === 'PAIRED') {
-      passed = Boolean(assignment.sentWithPartner);
+      passed = wasPaired;
     }
 
     if (passed) {
@@ -469,7 +470,7 @@ function resolveScavengeOutcomeInPlace(
         player.discard.push(assignment.attachedWeapon);
       }
       summary = `${allyName} failed ${def.name}, but Field Hospital saved them! ${
-        isDuty ? 'Duty shift ended safely' : 'Returned to Discard'
+        isDuty ? 'Volunteer shift ended safely' : 'Returned to Resting'
       } with 0 Scrap.`;
     } else {
       outcomeType = 'LOST';
@@ -501,7 +502,7 @@ function resolveScavengeOutcomeInPlace(
       cardGainedId = def.grantCardId;
     }
 
-    // Returning permanent Survivor & attached Weapon go to discard ("Resting"); Duty Survivor exhausts cleanly.
+    // Returning permanent Survivor & attached Weapon go to discard ("Resting"); Daily Volunteer exhausts cleanly.
     if (!isDuty) {
       player.discard.push(assignment.allyCard);
     }
@@ -512,7 +513,7 @@ function resolveScavengeOutcomeInPlace(
     const parts: string[] = [];
     if (scrapGained > 0) parts.push(`+${scrapGained} Scrap`);
     if (towerHealed > 0) parts.push(`+${towerHealed} Tower HP`);
-    if (cardGainedId) parts.push(`added ${CARDS[cardGainedId].name} to Discard`);
+    if (cardGainedId) parts.push(`added ${CARDS[cardGainedId].name} to Resting`);
     if (def.grantMarketWeaponMaxCost !== undefined) {
       parts.push(`claim Market Weapon (cost <= ${def.grantMarketWeaponMaxCost})`);
     }
@@ -558,9 +559,15 @@ function resolveScavengeOutcomeInPlace(
   const entry: DawnScavengeOutcome = {
     playerId: player.id,
     allyName,
+    isDailyVolunteer: isDuty,
     weaponName,
+    wasArmed: assignment.attachedWeapon !== null || usedArmoryAutoArm,
+    wasPaired,
     scavengeCardId: scavengeCard.defId,
     scavengeCardName: def.name,
+    scavengeCardCategory: def.category,
+    scavengeCardDescription: def.description,
+    hazardCheckType: def.hazard?.checkType,
     outcome: outcomeType,
     scrapGained,
     towerHealed,
@@ -736,12 +743,15 @@ export function sendToScavenge(
   };
   player.scavengeZone.push(assignment);
 
+  const deployedName = allyCard.isDutySurvivor
+    ? 'Daily Volunteer'
+    : allyDef.name;
   const weaponNote = attachedWeapon
     ? ` armed with ${CARDS[attachedWeapon.defId].name}`
     : ' (unarmed)';
   appendLog(
     next,
-    `${player.name} sent ${allyDef.name} to Town to scavenge${weaponNote}.`,
+    `${player.name} sent ${deployedName} to Town to scavenge${weaponNote}.`,
   );
 
   return next;

@@ -211,8 +211,11 @@ export function BoardLayout() {
         }}
       />
 
-      {/* Interactive Play-Along Day 1 & Night 1 Guided Tutorial (Radio Dispatch) */}
-      <GuidedTutorial pendingAction={pendingAction} />
+      {/* Interactive Play-Along Day 1 & Night 1 Guided Tutorial (Anchored Callout) */}
+      <GuidedTutorial
+        pendingAction={pendingAction}
+        drawerOpen={activeDrawer !== null || manualOpen || logOpen}
+      />
 
       {/* Main Playfield: Vertical Stack on Mobile, Locked Single-Viewport Grid on Desktop */}
       <main className="mx-auto flex w-full max-w-[1680px] flex-1 flex-col gap-2.5 px-2.5 py-2.5 lg:min-h-0 lg:gap-2 lg:px-3 lg:py-2 lg:overflow-hidden">
@@ -454,7 +457,19 @@ export function BoardLayout() {
                       : 'border-[#35312b] bg-[#1c1a17] text-[#9c9484] hover:text-[#e5dcc8]'
                   }`}
                 >
-                  TOWER &amp; COMPOUND UPGRADES
+                  TOWER UPGRADES
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveDrawer('COMPOUND')}
+                  className={`rounded-none border-2 px-3 py-1 font-display text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                    activeDrawer === 'COMPOUND'
+                      ? 'border-[#c86d1f] bg-[#c86d1f] text-[#12110f]'
+                      : 'border-[#35312b] bg-[#1c1a17] text-[#9c9484] hover:text-[#e5dcc8]'
+                  }`}
+                >
+                  SHARED COMPOUND
                 </button>
 
                 {phase !== 'DAY' && (
@@ -479,7 +494,13 @@ export function BoardLayout() {
               {activeDrawer === 'MARKET' ? (
                 <MarketDrawer player={player} />
               ) : (
-                <UpgradeDrawer player={player} />
+                <UpgradeDrawer
+                  player={player}
+                  activeTab={activeDrawer === 'COMPOUND' ? 'COMPOUND' : 'TOWER'}
+                  onSelectTab={(tab) =>
+                    setActiveDrawer(tab === 'COMPOUND' ? 'COMPOUND' : 'UPGRADES')
+                  }
+                />
               )}
             </div>
           </div>

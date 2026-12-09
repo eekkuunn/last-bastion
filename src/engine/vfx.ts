@@ -11,6 +11,8 @@ export interface PhaseTransitionEvent {
   round: number;
   /** Newly spawned zombie instanceIds to deal into lanes with stagger. */
   spawnedZombieIds: string[];
+  /** Total hostiles approaching in this Dusk wave (including pending Co-op surge). */
+  hostileCount?: number;
 }
 
 export interface ZombieHitVfx {
@@ -48,12 +50,14 @@ export function emitPhaseTransition(
   kind: 'DUSK' | 'DAWN',
   round: number,
   spawnedZombieIds: string[] = [],
+  hostileCount?: number,
 ): void {
   const evt: PhaseTransitionEvent = {
     id: nextVfxId('phase'),
     kind,
     round,
     spawnedZombieIds,
+    hostileCount: hostileCount ?? spawnedZombieIds.length,
   };
   for (const listener of phaseListeners) {
     listener(evt);

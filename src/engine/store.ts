@@ -917,8 +917,9 @@ export const useGameStore = create<GameStore>((set) => ({
         }
       }
 
+      const totalHostiles = spawnedIds.length + next.pendingSurgeZombies.length;
       playHordeSiren();
-      emitPhaseTransition('DUSK', next.round, spawnedIds);
+      emitPhaseTransition('DUSK', next.round, spawnedIds, totalHostiles);
       const telemetry = computeUpdatedTelemetry(state, prev, next);
       return { ...next, ...telemetry };
     });

@@ -484,39 +484,74 @@ export function playSurvivorLost(delayMs = 0): void {
   createToneVoice(ctx, out, t0 + 0.05, 0.72, 'triangle', 110.0, 98.0, 0.22, 0.06, 360);
 }
 
-/** Distant, eerie perimeter warning siren (~1.2s filtered triangle drone) at Dusk / Horde Strike. */
+/** Ominous cinematic Dusk war-horn drone + sub-bass brass & distant thunder rumble (~1.85s). */
 export function playHordeSiren(delayMs = 0): void {
   const audio = getAudioContext();
   if (!audio) return;
   const { ctx, out } = audio;
   const t0 = startTime(ctx, delayMs);
 
-  const osc = ctx.createOscillator();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(240, t0);
-  osc.frequency.exponentialRampToValueAtTime(415, t0 + 0.58);
-  osc.frequency.exponentialRampToValueAtTime(225, t0 + 1.2);
+  // 1. Deep sub-bass sine pedal (55Hz A1 -> 51.9Hz G#1 sag)
+  const subOsc = ctx.createOscillator();
+  subOsc.type = 'sine';
+  subOsc.frequency.setValueAtTime(55, t0);
+  subOsc.frequency.exponentialRampToValueAtTime(51.9, t0 + 1.8);
 
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(680, t0);
-  filter.Q.setValueAtTime(2.0, t0);
+  const subGain = ctx.createGain();
+  subGain.gain.setValueAtTime(0.0001, t0);
+  subGain.gain.linearRampToValueAtTime(0.32, t0 + 0.32);
+  subGain.gain.setValueAtTime(0.28, t0 + 1.15);
+  subGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.85);
 
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.0001, t0);
-  gain.gain.linearRampToValueAtTime(0.24, t0 + 0.22);
-  gain.gain.setValueAtTime(0.22, t0 + 0.72);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.22);
+  subOsc.connect(subGain);
+  subGain.connect(out);
+  subOsc.start(t0);
+  subOsc.stop(t0 + 1.88);
 
-  osc.connect(filter);
-  filter.connect(gain);
-  gain.connect(out);
+  // 2. Dark detuned brass war-horn (two sawtooth voices around 82Hz -> 73.4Hz through sweeping lowpass ~350Hz)
+  const hornFilter = ctx.createBiquadFilter();
+  hornFilter.type = 'lowpass';
+  hornFilter.frequency.setValueAtTime(150, t0);
+  hornFilter.frequency.exponentialRampToValueAtTime(360, t0 + 0.55);
+  hornFilter.frequency.exponentialRampToValueAtTime(145, t0 + 1.8);
+  hornFilter.Q.setValueAtTime(1.8, t0);
 
-  osc.start(t0);
-  osc.stop(t0 + 1.25);
+  const hornGain = ctx.createGain();
+  hornGain.gain.setValueAtTime(0.0001, t0);
+  hornGain.gain.linearRampToValueAtTime(0.22, t0 + 0.35);
+  hornGain.gain.setValueAtTime(0.2, t0 + 1.05);
+  hornGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.82);
 
-  // Subtle low sub-drone bed
-  createToneVoice(ctx, out, t0, 1.15, 'sine', 92, 78, 0.18, 0.15);
+  hornFilter.connect(hornGain);
+  hornGain.connect(out);
+
+  for (const [startFreq, endFreq] of [
+    [82.41, 73.42],
+    [81.75, 72.85],
+  ] as const) {
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(startFreq, t0);
+    osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + 1.8);
+    osc.connect(hornFilter);
+    osc.start(t0);
+    osc.stop(t0 + 1.86);
+  }
+
+  // 3. Distant thunder / low metallic perimeter rumble
+  createNoiseVoice(
+    ctx,
+    out,
+    t0 + 0.04,
+    1.72,
+    'lowpass',
+    240,
+    62,
+    1.4,
+    0.2,
+    0.26,
+  );
+  createToneVoice(ctx, out, t0 + 0.12, 1.45, 'triangle', 110, 98, 0.09, 0.22, 260);
 }
 
 /** Extraction chopper pulse + triumphant ascending synth triad on Victory. */

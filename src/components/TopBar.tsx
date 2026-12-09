@@ -22,7 +22,7 @@ import { useGameStore } from '../engine/store';
 import type { CompoundBuildingId } from '../engine/types';
 import { CompoundVisual } from './CompoundVisual';
 
-export type HudDrawerTab = 'MARKET' | 'UPGRADES';
+export type HudDrawerTab = 'MARKET' | 'UPGRADES' | 'COMPOUND';
 
 interface TopBarProps {
   activeDrawer: HudDrawerTab | null;
@@ -62,6 +62,7 @@ export function TopBar({
   const activeApexIds = useGameStore((s) => s.activeApexIds);
   const compound = useGameStore((s) => s.compound);
   const combatLogCount = useGameStore((s) => s.combatLog.length);
+  const guidedTutorialActive = useGameStore((s) => s.guidedTutorialActive);
   const endDay = useGameStore((s) => s.endDay);
   const endNight = useGameStore((s) => s.endNight);
   const resetToSetup = useGameStore((s) => s.resetToSetup);
@@ -71,6 +72,14 @@ export function TopBar({
   const [sfxMuted, setSfxMuted] = useState<boolean>(() => isSfxMuted());
 
   useEffect(() => subscribeSfxMuted(setSfxMuted), []);
+
+  // Dismiss HUD hover popovers cleanly whenever a modal/drawer opens
+  useEffect(() => {
+    if (activeDrawer !== null) {
+      setCompoundOpen(false);
+      setApexOpen(false);
+    }
+  }, [activeDrawer]);
 
   const activePlayer = players[activePlayerIndex] ?? players[0];
   const revealedApexes = activeApexIds.map((id) => ZOMBIES[id]);
@@ -202,30 +211,44 @@ export function TopBar({
             UPGRADES
           </button>
 
-          {/* Inline Compound (0/6) Indicator + Popover */}
+          {/* Inline Compound (0/6) Button -> Opens Shared Compound Tab + Hover Preview */}
           <div
             className="relative"
-            onMouseEnter={() => setCompoundOpen(true)}
+            onMouseEnter={() => {
+              if (activeDrawer === null && !guidedTutorialActive) {
+                setCompoundOpen(true);
+              }
+            }}
             onMouseLeave={() => setCompoundOpen(false)}
           >
             <button
               type="button"
               id="compound-status-btn"
-              onClick={() => setCompoundOpen((prev) => !prev)}
+              onClick={() => {
+                setCompoundOpen(false);
+                onToggleDrawer('COMPOUND');
+              }}
               className={`rounded-none border-2 px-2 py-0.5 font-display text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-                builtCount > 0
-                  ? 'border-[#4d5d42] bg-[#4d5d42]/25 text-[#e5dcc8]'
-                  : 'border-[#35312b] bg-[#1c1a17] text-[#9c9484] hover:border-[#c86d1f] hover:text-[#e5dcc8]'
+                activeDrawer === 'COMPOUND'
+                  ? 'border-[#c86d1f] bg-[#c86d1f] text-[#12110f]'
+                  : builtCount > 0
+                    ? 'border-[#4d5d42] bg-[#4d5d42]/25 text-[#e5dcc8] hover:border-[#c86d1f]'
+                    : 'border-[#35312b] bg-[#1c1a17] text-[#9c9484] hover:border-[#c86d1f] hover:text-[#e5dcc8]'
               }`}
+              title="Open Shared Compound Buildings"
             >
               <span className="hidden sm:inline">COMPOUND </span>
-              <span className="font-mono-num text-[11px] text-[#e5dcc8]">
+              <span
+                className={`font-mono-num text-[11px] ${
+                  activeDrawer === 'COMPOUND' ? 'text-[#12110f]' : 'text-[#e5dcc8]'
+                }`}
+              >
                 ({builtCount}/6)
               </span>
             </button>
 
-            {compoundOpen && (
-              <div className="absolute left-0 sm:left-1/2 sm:-translate-x-1/2 top-full pt-1.5 z-50 w-[330px] sm:w-[440px] max-w-[92vw]">
+            {compoundOpen && activeDrawer === null && !guidedTutorialActive && (
+              <div className="pointer-events-none absolute left-0 sm:left-1/2 sm:-translate-x-1/2 top-full pt-1.5 z-40 w-[330px] sm:w-[440px] max-w-[92vw]">
                 <div className="rounded-none border-2 border-[#35312b] bg-[#1c1a17] p-3 shadow-[5px_5px_0px_#000]">
                   <CompoundVisual />
                   <div className="mt-2.5 grid grid-cols-2 gap-1.5">
@@ -255,6 +278,9 @@ export function TopBar({
                       );
                     })}
                   </div>
+                  <p className="mt-2 border-t border-[#35312b] pt-1.5 text-center font-mono-num text-[9px] font-bold uppercase tracking-widest text-[#c86d1f]">
+                    CLICK TO OPEN SHARED COMPOUND &rarr;
+                  </p>
                 </div>
               </div>
             )}

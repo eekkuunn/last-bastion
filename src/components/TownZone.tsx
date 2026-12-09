@@ -195,18 +195,18 @@ export function TownZone({ player }: TownZoneProps) {
                       <UserCheck className="h-3.5 w-3.5 shrink-0 text-[#9db384]" />
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-[#e5dcc8] truncate">
-                          {isDuty ? 'Duty Survivor' : allyDef.name}
-                          {isDuty && (
-                            <span className="ml-1.5 bg-[#c86d1f] px-1 py-0.5 font-mono-num text-[8px] font-bold uppercase text-[#12110f]">
-                              FREE
-                            </span>
-                          )}
+                          {isDuty ? 'Daily Volunteer' : allyDef.name}
                           {assignment.flipCount >= 2 && (
                             <span className="ml-1.5 text-[10px] font-semibold text-[#c86d1f]">
                               (Flip 2)
                             </span>
                           )}
                         </p>
+                        {isDuty && (
+                          <p className="font-mono-num text-[8px] font-bold uppercase tracking-wider text-[#c86d1f]">
+                            FREE EACH DAWN &bull; EXHAUSTS AT NIGHT&apos;S END
+                          </p>
+                        )}
                         <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                           {weaponDef ? (
                             <span className="inline-flex items-center gap-1 border border-[#9b1c1c] bg-[#9b1c1c]/25 px-1.5 py-0.5 text-[10px] font-bold text-[#e5dcc8]">
@@ -260,7 +260,7 @@ export function TownZone({ player }: TownZoneProps) {
                     {scavengingAlliesInHand.map((card) => (
                       <option key={card.instanceId} value={card.instanceId}>
                         {card.isDutySurvivor
-                          ? 'Duty Survivor (FREE)'
+                          ? 'Daily Volunteer (FREE)'
                           : CARDS[card.defId].name}
                       </option>
                     ))}
@@ -276,7 +276,7 @@ export function TownZone({ player }: TownZoneProps) {
                     onChange={(e) => setSelectedWeaponId(e.target.value)}
                     className="mt-0.5 w-full rounded-none border-2 border-[#35312b] bg-[#1c1a17] px-2 py-1 text-xs text-[#e5dcc8] focus:border-[#c86d1f] focus:outline-none"
                   >
-                    <option value="">Unarmed</option>
+                    <option value="">Unarmed (Risky)</option>
                     {armableWeaponsInHand.map((card) => (
                       <option key={card.instanceId} value={card.instanceId}>
                         {CARDS[card.defId].name}
@@ -287,6 +287,39 @@ export function TownZone({ player }: TownZoneProps) {
                     ))}
                   </select>
                 </label>
+              </div>
+
+              {/* Plain-English Armed vs Unarmed Risk Guidance */}
+              <div
+                id="town-deploy-risk-note"
+                className={`border-l-2 bg-[#1c1a17] px-2 py-1 text-[10px] leading-snug ${
+                  effectiveWeaponId
+                    ? 'border-[#4d5d42] text-[#e5dcc8]'
+                    : 'border-[#c86d1f] text-[#e5dcc8]'
+                }`}
+              >
+                {effectiveWeaponId ? (
+                  <p>
+                    <strong className="font-display uppercase tracking-wider text-[#9db384]">
+                      ARMED (Recommended if solo):
+                    </strong>{' '}
+                    <span className="font-typewriter text-[#9c9484]">
+                      Safer — survives Armed Hazards (Weapon returns to Resting
+                      at Dawn).
+                    </span>
+                  </p>
+                ) : (
+                  <p>
+                    <strong className="font-display uppercase tracking-wider text-[#c86d1f]">
+                      UNARMED:
+                    </strong>{' '}
+                    <span className="font-typewriter text-[#9c9484]">
+                      Risky — keeps Weapons for Night, but Lethal Hazards kill
+                      them (<strong className="text-[#d9534f]">LOST</strong>).
+                      Attach a Weapon or send 2+ for a Paired Check.
+                    </span>
+                  </p>
+                )}
               </div>
 
               <button

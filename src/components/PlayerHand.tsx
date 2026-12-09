@@ -302,7 +302,10 @@ export function PlayerHand({
 
   const renderCardChoicePopover = (card: CardInstance) => {
     const def = CARDS[card.defId];
-    const displayName = card.isDutySurvivor ? 'Duty Survivor' : def.name;
+    const displayName = card.isDutySurvivor ? 'Daily Volunteer' : def.name;
+    const isDayScavengeCard =
+      isDay &&
+      (def.id === 'survivor' || def.id === 'scout' || def.id === 'mechanic');
     const canSurvivorAttack =
       def.id === 'survivor' && hasTargetableZombieInRange('OWN');
     const canSharpshooterAttack =
@@ -310,13 +313,22 @@ export function PlayerHand({
 
     return (
       <div
-        className="w-52 rounded-none border-2 border-[#c86d1f] bg-[#1c1a17] p-2.5 shadow-[4px_4px_0px_#000]"
+        className={`${
+          isDayScavengeCard ? 'w-72 max-w-[88vw]' : 'w-56'
+        } rounded-none border-2 border-[#c86d1f] bg-[#1c1a17] p-2.5 shadow-[5px_5px_0px_#000]`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-2 flex items-center justify-between border-b-2 border-[#35312b] pb-1.5">
-          <span className="font-display text-xs font-bold uppercase tracking-wider text-[#e5dcc8]">
-            {displayName}
-          </span>
+        <div className="mb-2 flex items-start justify-between gap-2 border-b-2 border-[#35312b] pb-1.5">
+          <div className="min-w-0">
+            <span className="block font-display text-xs font-bold uppercase tracking-wider text-[#e5dcc8]">
+              {displayName}
+            </span>
+            {card.isDutySurvivor && (
+              <span className="block font-mono-num text-[8px] font-bold uppercase tracking-wider text-[#c86d1f]">
+                FREE EACH DAWN &bull; EXHAUSTS AT NIGHT&apos;S END
+              </span>
+            )}
+          </div>
           <button
             type="button"
             onClick={() => setExpandedCardId(null)}
@@ -327,38 +339,60 @@ export function PlayerHand({
           </button>
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           {isDay && def.id === 'survivor' && (
             <>
-              <button
-                type="button"
-                onClick={() => {
-                  sendToScavenge(player.id, card.instanceId);
-                  setExpandedCardId(null);
-                }}
-                className="w-full rounded-none border-2 border-[#c86d1f] bg-[#c86d1f]/20 px-2.5 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-[#e5dcc8] hover:bg-[#c86d1f] hover:text-[#12110f] cursor-pointer"
-              >
-                Send to Town (Unarmed)
-              </button>
-              <button
-                type="button"
-                disabled={armableWeaponsInHand.length === 0}
-                onClick={() => {
-                  setExpandedCardId(null);
-                  onSetPendingAction({
-                    type: 'SEND_WITH_WEAPON',
-                    allyInstanceId: card.instanceId,
-                    allyName: displayName,
-                  });
-                }}
-                className={`w-full rounded-none border-2 px-2.5 py-1.5 font-display text-xs font-bold uppercase tracking-wider ${
-                  armableWeaponsInHand.length > 0
-                    ? 'border-[#9b1c1c] bg-[#9b1c1c]/25 text-[#e5dcc8] hover:bg-[#9b1c1c] cursor-pointer'
-                    : 'border-[#35312b] bg-[#12110f] text-[#5c564c] cursor-not-allowed'
-                }`}
-              >
-                Send with Weapon
-              </button>
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sendToScavenge(player.id, card.instanceId);
+                    setExpandedCardId(null);
+                  }}
+                  className="w-full rounded-none border-2 border-[#c86d1f] bg-[#c86d1f]/20 px-2.5 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-[#e5dcc8] hover:bg-[#c86d1f] hover:text-[#12110f] cursor-pointer"
+                >
+                  Send to Town (Unarmed)
+                </button>
+                <p className="border-l-2 border-[#c86d1f] bg-[#12110f] px-2 py-1 font-typewriter text-[10px] leading-snug text-[#9c9484]">
+                  <strong className="font-display uppercase text-[#c86d1f]">
+                    UNARMED:
+                  </strong>{' '}
+                  Risky — keeps your Weapons for Night, but Lethal Town Hazards
+                  will kill them (
+                  <strong className="text-[#d9534f]">LOST</strong>).
+                </p>
+              </div>
+
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  disabled={armableWeaponsInHand.length === 0}
+                  onClick={() => {
+                    setExpandedCardId(null);
+                    onSetPendingAction({
+                      type: 'SEND_WITH_WEAPON',
+                      allyInstanceId: card.instanceId,
+                      allyName: displayName,
+                    });
+                  }}
+                  className={`w-full rounded-none border-2 px-2.5 py-1.5 font-display text-xs font-bold uppercase tracking-wider ${
+                    armableWeaponsInHand.length > 0
+                      ? 'border-[#9b1c1c] bg-[#9b1c1c]/25 text-[#e5dcc8] hover:bg-[#9b1c1c] cursor-pointer'
+                      : 'border-[#35312b] bg-[#12110f] text-[#5c564c] cursor-not-allowed'
+                  }`}
+                >
+                  Send with Weapon (Armed)
+                </button>
+                <p className="border-l-2 border-[#4d5d42] bg-[#12110f] px-2 py-1 font-typewriter text-[10px] leading-snug text-[#9c9484]">
+                  <strong className="font-display uppercase text-[#9db384]">
+                    ARMED (Recommended if solo):
+                  </strong>{' '}
+                  Safer — attach a Weapon to survive Armed Hazards (both return
+                  to Resting at Dawn). Or send 2+ Survivors together for a
+                  Paired Check.
+                </p>
+              </div>
+
               <button
                 type="button"
                 onClick={() => {
@@ -378,69 +412,112 @@ export function PlayerHand({
 
           {isDay && def.id === 'scout' && (
             <>
-              <button
-                type="button"
-                onClick={() => {
-                  sendToScavenge(player.id, card.instanceId);
-                  setExpandedCardId(null);
-                }}
-                className="w-full rounded-none border-2 border-[#c86d1f] bg-[#c86d1f]/20 px-2.5 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-[#e5dcc8] hover:bg-[#c86d1f] hover:text-[#12110f] cursor-pointer"
-              >
-                Send to Town (Unarmed)
-              </button>
-              <button
-                type="button"
-                disabled={armableWeaponsInHand.length === 0}
-                onClick={() => {
-                  setExpandedCardId(null);
-                  onSetPendingAction({
-                    type: 'SEND_WITH_WEAPON',
-                    allyInstanceId: card.instanceId,
-                    allyName: displayName,
-                  });
-                }}
-                className={`w-full rounded-none border-2 px-2.5 py-1.5 font-display text-xs font-bold uppercase tracking-wider ${
-                  armableWeaponsInHand.length > 0
-                    ? 'border-[#9b1c1c] bg-[#9b1c1c]/25 text-[#e5dcc8] hover:bg-[#9b1c1c] cursor-pointer'
-                    : 'border-[#35312b] bg-[#12110f] text-[#5c564c] cursor-not-allowed'
-                }`}
-              >
-                Send with Weapon
-              </button>
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sendToScavenge(player.id, card.instanceId);
+                    setExpandedCardId(null);
+                  }}
+                  className="w-full rounded-none border-2 border-[#c86d1f] bg-[#c86d1f]/20 px-2.5 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-[#e5dcc8] hover:bg-[#c86d1f] hover:text-[#12110f] cursor-pointer"
+                >
+                  Send to Town (Unarmed)
+                </button>
+                <p className="border-l-2 border-[#c86d1f] bg-[#12110f] px-2 py-1 font-typewriter text-[10px] leading-snug text-[#9c9484]">
+                  <strong className="font-display uppercase text-[#c86d1f]">
+                    UNARMED:
+                  </strong>{' '}
+                  Risky — keeps your Weapons for Night, but Lethal Town Hazards
+                  will kill them (
+                  <strong className="text-[#d9534f]">LOST</strong>).
+                </p>
+              </div>
+
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  disabled={armableWeaponsInHand.length === 0}
+                  onClick={() => {
+                    setExpandedCardId(null);
+                    onSetPendingAction({
+                      type: 'SEND_WITH_WEAPON',
+                      allyInstanceId: card.instanceId,
+                      allyName: displayName,
+                    });
+                  }}
+                  className={`w-full rounded-none border-2 px-2.5 py-1.5 font-display text-xs font-bold uppercase tracking-wider ${
+                    armableWeaponsInHand.length > 0
+                      ? 'border-[#9b1c1c] bg-[#9b1c1c]/25 text-[#e5dcc8] hover:bg-[#9b1c1c] cursor-pointer'
+                      : 'border-[#35312b] bg-[#12110f] text-[#5c564c] cursor-not-allowed'
+                  }`}
+                >
+                  Send with Weapon (Armed)
+                </button>
+                <p className="border-l-2 border-[#4d5d42] bg-[#12110f] px-2 py-1 font-typewriter text-[10px] leading-snug text-[#9c9484]">
+                  <strong className="font-display uppercase text-[#9db384]">
+                    ARMED (Recommended if solo):
+                  </strong>{' '}
+                  Safer — attach a Weapon to survive Armed Hazards (both return
+                  to Resting at Dawn). Or send 2+ Survivors together for a
+                  Paired Check.
+                </p>
+              </div>
             </>
           )}
 
           {isDay && def.id === 'mechanic' && (
             <>
-              <button
-                type="button"
-                onClick={() => {
-                  sendToScavenge(player.id, card.instanceId);
-                  setExpandedCardId(null);
-                }}
-                className="w-full rounded-none border-2 border-[#c86d1f] bg-[#c86d1f]/20 px-2.5 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-[#e5dcc8] hover:bg-[#c86d1f] hover:text-[#12110f] cursor-pointer"
-              >
-                Send to Town (+1 Scrap)
-              </button>
-              <button
-                type="button"
-                disabled={armableWeaponsInHand.length === 0}
-                onClick={() => {
-                  setExpandedCardId(null);
-                  onSetPendingAction({
-                    type: 'SEND_WITH_WEAPON',
-                    allyInstanceId: card.instanceId,
-                    allyName: displayName,
-                  });
-                }}
-                className={`w-full rounded-none border-2 px-2.5 py-1.5 font-display text-xs font-bold uppercase tracking-wider ${
-                  armableWeaponsInHand.length > 0
-                    ? 'border-[#9b1c1c] bg-[#9b1c1c]/25 text-[#e5dcc8] hover:bg-[#9b1c1c] cursor-pointer'
-                    : 'border-[#35312b] bg-[#12110f] text-[#5c564c] cursor-not-allowed'
-                }`}
-              >
-                Send with Weapon
-              </button>
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sendToScavenge(player.id, card.instanceId);
+                    setExpandedCardId(null);
+                  }}
+                  className="w-full rounded-none border-2 border-[#c86d1f] bg-[#c86d1f]/20 px-2.5 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-[#e5dcc8] hover:bg-[#c86d1f] hover:text-[#12110f] cursor-pointer"
+                >
+                  Send to Town (+1 Scrap, Unarmed)
+                </button>
+                <p className="border-l-2 border-[#c86d1f] bg-[#12110f] px-2 py-1 font-typewriter text-[10px] leading-snug text-[#9c9484]">
+                  <strong className="font-display uppercase text-[#c86d1f]">
+                    UNARMED:
+                  </strong>{' '}
+                  Risky — keeps your Weapons for Night, but Lethal Town Hazards
+                  will kill them (
+                  <strong className="text-[#d9534f]">LOST</strong>).
+                </p>
+              </div>
+
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  disabled={armableWeaponsInHand.length === 0}
+                  onClick={() => {
+                    setExpandedCardId(null);
+                    onSetPendingAction({
+                      type: 'SEND_WITH_WEAPON',
+                      allyInstanceId: card.instanceId,
+                      allyName: displayName,
+                    });
+                  }}
+                  className={`w-full rounded-none border-2 px-2.5 py-1.5 font-display text-xs font-bold uppercase tracking-wider ${
+                    armableWeaponsInHand.length > 0
+                      ? 'border-[#9b1c1c] bg-[#9b1c1c]/25 text-[#e5dcc8] hover:bg-[#9b1c1c] cursor-pointer'
+                      : 'border-[#35312b] bg-[#12110f] text-[#5c564c] cursor-not-allowed'
+                  }`}
+                >
+                  Send with Weapon (Armed)
+                </button>
+                <p className="border-l-2 border-[#4d5d42] bg-[#12110f] px-2 py-1 font-typewriter text-[10px] leading-snug text-[#9c9484]">
+                  <strong className="font-display uppercase text-[#9db384]">
+                    ARMED (Recommended if solo):
+                  </strong>{' '}
+                  Safer — attach a Weapon to survive Armed Hazards (both return
+                  to Resting at Dawn). Or send 2+ Survivors together for a
+                  Paired Check.
+                </p>
+              </div>
+
               <button
                 type="button"
                 onClick={() => {
@@ -750,7 +827,7 @@ export function PlayerHand({
                         style={{
                           transform: transformStyle,
                           zIndex: isExpanded
-                            ? 40
+                            ? 70
                             : isPendingTargetCard || isHovered
                               ? 30
                               : idx + 1,
@@ -758,7 +835,7 @@ export function PlayerHand({
                         className={`relative shrink-0 origin-bottom transition-transform duration-200 ease-out first:ml-0 ${overlapClass}`}
                       >
                         {isExpanded && (
-                          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 z-50">
+                          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 z-[70]">
                             {renderCardChoicePopover(card)}
                           </div>
                         )}
@@ -873,7 +950,7 @@ export function PlayerHand({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-display text-sm font-bold uppercase tracking-wide text-[#e5dcc8]">
-                          {c.isDutySurvivor ? 'Duty Survivor' : def.name}
+                          {c.isDutySurvivor ? 'Daily Volunteer' : def.name}
                         </span>
                         <span
                           className={`rounded-none px-1.5 py-0.5 font-mono-num text-[10px] font-bold uppercase ${badge.className}`}

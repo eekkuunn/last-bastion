@@ -107,7 +107,10 @@ export function RulesModal({ open, onClose, onReplayTour }: RulesModalProps) {
                 <ul className="mt-1.5 space-y-1 font-typewriter text-xs text-[#e5dcc8]/90 list-disc pl-4">
                   <li>Base passives fire (Triage Bay +2 HP, Solar Grid +1 Scrap).</li>
                   <li>Returning Scavengers flip Town cards for Scrap, Loot, or Hazards.</li>
-                  <li>Draw 6 cards (+1 Supply Locker) plus 1 Free Duty Survivor.</li>
+                  <li>
+                    Draw 6 cards (+1 Supply Locker) plus 1 Daily Volunteer (free
+                    each Dawn, exhausts at Night&apos;s end).
+                  </li>
                 </ul>
               </section>
 
