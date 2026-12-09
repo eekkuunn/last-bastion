@@ -1,9 +1,20 @@
 import { useState } from 'react';
-import { useGameStore } from '../engine/store';
+import {
+  GUIDED_TUTORIAL_STORAGE_KEY,
+  useGameStore,
+} from '../engine/store';
 import type { GameMode } from '../engine/types';
 import { RulesModal } from './RulesModal';
 
 const DEFAULT_NAMES = ['Commander', 'Vanguard', 'Warden', 'Sentinel'];
+
+function getDefaultGuidedTutorialOn(): boolean {
+  try {
+    return window.localStorage.getItem(GUIDED_TUTORIAL_STORAGE_KEY) !== 'true';
+  } catch {
+    return true;
+  }
+}
 
 const ASH_PARTICLES = [
   { cx: 140, cy: 260, r: 2.0, delay: '0s', dur: '7.5s' },
@@ -24,6 +35,9 @@ export function SetupScreen({ onWatchIntro }: SetupScreenProps) {
 
   const [playerCount, setPlayerCount] = useState<1 | 2 | 3 | 4>(1);
   const [names, setNames] = useState<string[]>([...DEFAULT_NAMES]);
+  const [tutorialOn, setTutorialOn] = useState<boolean>(() =>
+    getDefaultGuidedTutorialOn(),
+  );
   const [manualOpen, setManualOpen] = useState<boolean>(false);
 
   const mode: GameMode = playerCount === 1 ? 'SOLO' : 'MULTIPLAYER';
@@ -43,7 +57,11 @@ export function SetupScreen({ onWatchIntro }: SetupScreenProps) {
     const activeNames = names
       .slice(0, playerCount)
       .map((name, idx) => name.trim() || DEFAULT_NAMES[idx]);
-    startNewGame({ mode, playerNames: activeNames });
+    startNewGame({
+      mode,
+      playerNames: activeNames,
+      guidedTutorial: tutorialOn,
+    });
   };
 
   return (
@@ -258,6 +276,33 @@ export function SetupScreen({ onWatchIntro }: SetupScreenProps) {
                 {playerCount === 4 ? ' ↔ TOWER 4' : ''} for cross-lane fire &amp; medics.
               </p>
             )}
+          </div>
+
+          {/* Stamped Guided Tutorial Toggle */}
+          <div className="flex items-center justify-between gap-3 border-2 border-[#35312b] bg-[#12110f] px-3 py-2">
+            <div>
+              <p className="font-display text-xs font-bold uppercase tracking-[0.14em] text-[#e5dcc8]">
+                GUIDED TUTORIAL
+              </p>
+              <p className="font-typewriter text-[11px] text-[#9c9484]">
+                Play-along radio dispatch for Day 1 &amp; Night 1.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              id="guided-tutorial-toggle"
+              role="switch"
+              aria-checked={tutorialOn}
+              onClick={() => setTutorialOn((prev) => !prev)}
+              className={`shrink-0 rounded-none border-2 px-3 py-1 font-display text-xs font-bold uppercase tracking-[0.14em] transition-colors cursor-pointer ${
+                tutorialOn
+                  ? 'border-[#000] bg-[#4d5d42] text-[#e5dcc8] shadow-[2px_2px_0px_#000]'
+                  : 'border-[#35312b] bg-[#1c1a17] text-[#9c9484] hover:text-[#e5dcc8]'
+              }`}
+            >
+              {tutorialOn ? 'ON' : 'OFF'}
+            </button>
           </div>
 
           {/* Heavy Stamped Deploy CTA with Hazard-Stripe Left Edge */}

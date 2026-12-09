@@ -24,6 +24,7 @@ import { CycleReportModal } from './CycleReportModal';
 import { DawnModal } from './DawnModal';
 import { DuskSurgeModal } from './DuskSurgeModal';
 import { EndScreen } from './EndScreen';
+import { GuidedTutorial } from './GuidedTutorial';
 import { MarketDrawer } from './MarketDrawer';
 import { PhaseOverlay } from './PhaseOverlay';
 import { PlayerHand } from './PlayerHand';
@@ -34,20 +35,12 @@ import { TownZone } from './TownZone';
 import { UpgradeDrawer } from './UpgradeDrawer';
 import type { PendingUiAction } from './uiTypes';
 
-function shouldAutoStartTour(): boolean {
-  try {
-    return window.localStorage.getItem(BOARD_TOUR_STORAGE_KEY) !== 'true';
-  } catch {
-    return false;
-  }
-}
-
 export function BoardLayout() {
-  const round = useGameStore((s) => s.round);
   const phase = useGameStore((s) => s.phase);
   const players = useGameStore((s) => s.players);
   const activePlayerIndex = useGameStore((s) => s.activePlayerIndex);
   const compound = useGameStore((s) => s.compound);
+  const guidedTutorialActive = useGameStore((s) => s.guidedTutorialActive);
   const setActivePlayerIndex = useGameStore((s) => s.setActivePlayerIndex);
   const playDayCard = useGameStore((s) => s.playDayCard);
   const playNightCard = useGameStore((s) => s.playNightCard);
@@ -57,9 +50,7 @@ export function BoardLayout() {
   const [activeDrawer, setActiveDrawer] = useState<HudDrawerTab | null>(null);
   const [logOpen, setLogOpen] = useState<boolean>(false);
   const [manualOpen, setManualOpen] = useState<boolean>(false);
-  const [tourOpen, setTourOpen] = useState<boolean>(
-    () => round === 1 && phase === 'DAY' && shouldAutoStartTour(),
-  );
+  const [tourOpen, setTourOpen] = useState<boolean>(false);
   const [pendingAction, setPendingAction] = useState<PendingUiAction>(null);
 
   useEffect(() => {
@@ -202,7 +193,7 @@ export function BoardLayout() {
   const mechanicTraps = effectiveOrigin?.tower.placedTraps ?? [];
 
   return (
-    <div className="tabletop-mat flex min-h-[100dvh] w-full flex-col overflow-x-hidden overflow-y-auto lg:h-screen lg:w-screen lg:overflow-hidden text-[#e5dcc8]">
+    <div className="tabletop-mat flex min-h-[100dvh] w-full flex-col overflow-x-clip lg:h-screen lg:w-screen lg:overflow-hidden text-[#e5dcc8]">
       {/* Responsive Tactical HUD */}
       <TopBar
         activeDrawer={activeDrawer}
@@ -219,6 +210,9 @@ export function BoardLayout() {
           setActiveDrawer(null);
         }}
       />
+
+      {/* Interactive Play-Along Day 1 & Night 1 Guided Tutorial (Radio Dispatch) */}
+      <GuidedTutorial pendingAction={pendingAction} />
 
       {/* Main Playfield: Vertical Stack on Mobile, Locked Single-Viewport Grid on Desktop */}
       <main className="mx-auto flex w-full max-w-[1680px] flex-1 flex-col gap-2.5 px-2.5 py-2.5 lg:min-h-0 lg:gap-2 lg:px-3 lg:py-2 lg:overflow-hidden">
@@ -670,8 +664,11 @@ export function BoardLayout() {
       {/* Victory / Defeat End Screen */}
       <EndScreen />
 
-      {/* Interactive 5-Step Spotlight On-Board Tutorial */}
-      <BoardTour open={tourOpen} onFinish={handleFinishTour} />
+      {/* On-Demand 5-Step Spotlight Board Tour (suppressed while Guided Tutorial is active) */}
+      <BoardTour
+        open={tourOpen && !guidedTutorialActive}
+        onFinish={handleFinishTour}
+      />
 
       {/* Always-Available Field Manual */}
       <RulesModal

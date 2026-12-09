@@ -652,6 +652,8 @@ export interface CompoundState {
 export interface StartGameConfig {
   mode: GameMode;
   playerNames?: string[];
+  /** When true, starts the interactive Day 1 & Night 1 play-along Guided Tutorial. */
+  guidedTutorial?: boolean;
 }
 
 export interface PlayDayCardOptions {

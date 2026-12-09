@@ -57,11 +57,16 @@ import {
   type CombatVfxType,
 } from './vfx';
 
+export const GUIDED_TUTORIAL_STORAGE_KEY = 'lb_tutorial_done';
+
 export interface TelemetryState {
   currentCycleStats: CycleStats;
   lastCompletedCycleStats: CycleStats | null;
   campaignTotals: CampaignTotals;
   cycleReportOpen: boolean;
+  guidedTutorialActive: boolean;
+  dayCardsPlayedThisCycle: number;
+  zombieDamageEventsCount: number;
 }
 
 export interface GameActions {
@@ -69,6 +74,10 @@ export interface GameActions {
   startNewGame: (config: StartGameConfig) => void;
   resetToSetup: () => void;
   setActivePlayerIndex: (index: number) => void;
+
+  // Guided Tutorial controls
+  completeGuidedTutorial: () => void;
+  startGuidedTutorial: () => void;
 
   // Dawn & Cycle Report actions
   resolveScoutChoice: (chosenScavengeInstanceId: string) => void;
@@ -148,13 +157,26 @@ function createEmptyCampaignTotals(): CampaignTotals {
   };
 }
 
-function createEmptyTelemetry(): TelemetryState {
+function createEmptyTelemetry(guidedTutorialActive = false): TelemetryState {
   return {
     currentCycleStats: createEmptyCycleStats(1),
     lastCompletedCycleStats: null,
     campaignTotals: createEmptyCampaignTotals(),
     cycleReportOpen: false,
+    guidedTutorialActive,
+    dayCardsPlayedThisCycle: 0,
+    zombieDamageEventsCount: 0,
   };
+}
+
+function persistTutorialDone(): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(GUIDED_TUTORIAL_STORAGE_KEY, 'true');
+    }
+  } catch {
+    // Ignore storage access errors
+  }
 }
 
 function createEmptySetupState(): GameState {
@@ -646,7 +668,7 @@ export const useGameStore = create<GameStore>((set) => ({
     playDawnChime();
     set({
       ...createInitialGameState(config),
-      ...createEmptyTelemetry(),
+      ...createEmptyTelemetry(Boolean(config.guidedTutorial)),
     });
   },
 
@@ -654,7 +676,7 @@ export const useGameStore = create<GameStore>((set) => ({
     playCard();
     set({
       ...createEmptySetupState(),
-      ...createEmptyTelemetry(),
+      ...createEmptyTelemetry(false),
     });
   },
 
@@ -666,6 +688,17 @@ export const useGameStore = create<GameStore>((set) => ({
       }
       return { activePlayerIndex: index };
     });
+  },
+
+  completeGuidedTutorial: () => {
+    persistTutorialDone();
+    playCard();
+    set({ guidedTutorialActive: false });
+  },
+
+  startGuidedTutorial: () => {
+    playCard();
+    set({ guidedTutorialActive: true });
   },
 
   resolveScoutChoice: (chosenScavengeInstanceId) => {
@@ -774,7 +807,11 @@ export const useGameStore = create<GameStore>((set) => ({
         upgradeBuiltName:
           cardDef?.category === 'PERMANENT_DEFENSE' ? cardDef.name : undefined,
       });
-      return { ...next, ...telemetry };
+      return {
+        ...next,
+        ...telemetry,
+        dayCardsPlayedThisCycle: state.dayCardsPlayedThisCycle + 1,
+      };
     });
   },
 
@@ -914,7 +951,16 @@ export const useGameStore = create<GameStore>((set) => ({
 
       triggerNightCardEffects(prev, next, cardInst?.defId, options);
       const telemetry = computeUpdatedTelemetry(state, prev, next);
-      return { ...next, ...telemetry };
+      const newLogs = next.combatLog.slice(prev.combatLog.length);
+      const dealtZombieHit = newLogs.some(
+        (line) => line.includes(' hit ') || line.includes('was killed!'),
+      );
+      return {
+        ...next,
+        ...telemetry,
+        zombieDamageEventsCount:
+          state.zombieDamageEventsCount + (dealtZombieHit ? 1 : 0),
+      };
     });
   },
 
@@ -959,7 +1005,11 @@ export const useGameStore = create<GameStore>((set) => ({
       }
 
       const telemetry = computeUpdatedTelemetry(state, prev, next);
-      return { ...next, ...telemetry };
+      return {
+        ...next,
+        ...telemetry,
+        zombieDamageEventsCount: state.zombieDamageEventsCount + 1,
+      };
     });
   },
 

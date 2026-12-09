@@ -507,6 +507,31 @@ export function PlayerHand({
     );
   };
 
+  const dutySurvivorId =
+    player.hand.find((c) => c.isDutySurvivor)?.instanceId ?? null;
+  const firstDayDefenseId =
+    player.hand.find((c) => {
+      const d = CARDS[c.defId];
+      return (
+        d.timing === 'DAY' &&
+        (d.category === 'BARRICADE' ||
+          d.category === 'TRAP' ||
+          d.category === 'PERMANENT_DEFENSE')
+      );
+    })?.instanceId ?? null;
+  const firstNightWeaponId =
+    player.hand.find((c) => {
+      const d = CARDS[c.defId];
+      return d.category === 'WEAPON' && isCardPlayableInPhase(c);
+    })?.instanceId ?? null;
+
+  const getCardTutorialAttr = (card: CardInstance): string | undefined => {
+    if (card.instanceId === dutySurvivorId) return 'duty-survivor';
+    if (isDay && card.instanceId === firstDayDefenseId) return 'day-defense';
+    if (isNight && card.instanceId === firstNightWeaponId) return 'night-weapon';
+    return undefined;
+  };
+
   const expandedCardObj = expandedCardId
     ? player.hand.find((c) => c.instanceId === expandedCardId) ?? null
     : null;
@@ -602,6 +627,7 @@ export function PlayerHand({
                   return (
                     <div
                       key={card.instanceId}
+                      data-tutorial={getCardTutorialAttr(card)}
                       className="snap-center shrink-0"
                     >
                       <GameCard
@@ -714,6 +740,7 @@ export function PlayerHand({
                     return (
                       <div
                         key={card.instanceId}
+                        data-tutorial={getCardTutorialAttr(card)}
                         onMouseEnter={() => setHoveredCardId(card.instanceId)}
                         onMouseLeave={() =>
                           setHoveredCardId((prev) =>
